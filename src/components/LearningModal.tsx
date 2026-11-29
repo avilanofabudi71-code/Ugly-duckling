@@ -11,7 +11,8 @@ interface LearningModalProps {
 const TABS: { key: LearningTabKey; label: string }[] = [
   { key: 'structure', label: 'Generic Structure' },
   { key: 'language', label: 'Language Features' },
-  { key: 'verbs', label: 'Past Verb Bank (V1 → V2)' }
+  { key: 'verbs', label: 'Past Verb Bank (V1 → V2)' },
+  { key: 'vocab', label: 'Vocabulary Bank' }
 ];
 
 export function LearningModal({ open, onClose, onSpeakCard }: LearningModalProps) {

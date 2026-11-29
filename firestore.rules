@@ -105,11 +105,12 @@ service cloud.firestore {
         && data.completedChapters.size() <= 5
         && data.correctCount is int
         && data.correctCount >= 0
-        && data.correctCount <= 5
+        && data.correctCount <= 20
         && data.totalQuestions is int
-        && data.totalQuestions == 5
+        && data.totalQuestions >= 1
+        && data.totalQuestions <= 20
         && data.answers is list
-        && data.answers.size() <= 5
+        && data.answers.size() <= 20
         && data.completedAt is string
         && data.completedAt.size() >= 1
         && data.completedAt.size() <= 40

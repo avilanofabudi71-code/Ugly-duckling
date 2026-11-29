@@ -7,6 +7,7 @@ import {
   ChapterId,
   InteractTarget,
   KNOWLEDGE_STARS_DATA,
+  PracticeStage,
   StoryModalData,
   WINTER_CLUES_DATA
 } from '../data/gameData';
@@ -38,6 +39,7 @@ export interface StorybookCallbacks {
   onAddReward: (points: number, empathy: number) => void;
   onCompleteChapter: (ch: ChapterId) => void;
   onOpenStoryModal: (data: StoryModalData) => void;
+  onOpenChapterPractice: (stage: PracticeStage, onComplete: () => void) => void;
   onOpenQuiz: () => void;
   onShowToast: (msg: string) => void;
   onInteractPromptChange: (prompt: string | null) => void;
@@ -845,8 +847,8 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         mainBeacon.visible = false;
         callbacksRef.current.onChapterChanged(
           5,
-          `Complete the ${CHAPTERS[4].title} (5 Questions)`,
-          'Test your mastery of Narrative Text structure, Simple Past Tense, Time Connectives, and Direct Speech!'
+          `Complete the ${CHAPTERS[4].title} (20 Questions)`,
+          'Test your mastery of Narrative Text structure, Simple Past Tense, Time Connectives, Direct Speech, and Reading Comprehension!'
         );
         callbacksRef.current.onOpenQuiz();
       }
@@ -897,12 +899,14 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         lesson: 'Direct Speech Rule: Subject + Saying Verb (said / replied / asked) + comma + "spoken words".',
         actions: [
           {
-            label: 'Continue to Chapter 3: Time Connectives in Winter',
+            label: 'Practice Complication Vocabulary & Past Tense →',
             variant: 'sky',
             onClick: () => {
-              sim.ch2DialogDone = true;
-              callbacksRef.current.onCompleteChapter(2);
-              loadChapter(3, true);
+              callbacksRef.current.onOpenChapterPractice('complication', () => {
+                sim.ch2DialogDone = true;
+                callbacksRef.current.onCompleteChapter(2);
+                loadChapter(3, true);
+              });
             }
           }
         ]
@@ -1014,9 +1018,14 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         lesson: 'Coda / Moral Value: True beauty shines from patience, empathy, and believing in who you are.',
         actions: [
           {
-            label: 'Start Chapter 5: English Narrative Text Quiz',
+            label: 'Practice Resolution Vocabulary & Past Tense →',
             variant: 'purple',
-            onClick: () => loadChapter(5, false)
+            onClick: () => {
+              callbacksRef.current.onOpenChapterPractice('resolution', () => {
+                callbacksRef.current.onCompleteChapter(4);
+                loadChapter(5, false);
+              });
+            }
           }
         ]
       });
@@ -1229,11 +1238,17 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
               lesson: info.lesson,
               actions: [
                 {
-                  label: isDone ? 'Continue to Chapter 2: Complication' : 'Keep Swimming',
+                  label: isDone
+                    ? 'Practice Orientation Vocabulary & Past Tense →'
+                    : 'Keep Swimming',
                   variant: isDone ? 'emerald' : 'amber',
                   onClick: () => {
-                    if (isDone) loadChapter(2, true);
-                    else {
+                    if (isDone) {
+                      callbacksRef.current.onOpenChapterPractice('orientation', () => {
+                        callbacksRef.current.onCompleteChapter(1);
+                        loadChapter(2, true);
+                      });
+                    } else {
                       callbacksRef.current.onHudUpdate(
                         `Swim & collect Narrative Stars (${sim.ch1StarsCollected}/3)`
                       );

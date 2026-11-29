@@ -90,18 +90,18 @@
         },
         "correctCount": {
           "type": "integer",
-          "description": "Number of correct answers in the Chapter 5 Quiz (0-5)."
+          "description": "Number of correct answers in the Chapter 5 Quiz (0-20)."
         },
         "totalQuestions": {
           "type": "integer",
-          "description": "Total number of quiz questions (5)."
+          "description": "Total number of quiz questions (up to 20)."
         },
         "answers": {
           "type": "array",
           "items": {
             "$ref": "#/entities/QuestionAnswerRecord"
           },
-          "description": "Per-question answer breakdown for Q1-Q5."
+          "description": "Per-question answer breakdown for Q1-Q20."
         },
         "completedAt": {
           "type": "string",

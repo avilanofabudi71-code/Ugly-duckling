@@ -11,7 +11,7 @@ import {
   Trash2,
   X
 } from 'lucide-react';
-import { StudentRecapRecord } from '../data/gameData';
+import { QUIZ_QUESTIONS, StudentRecapRecord } from '../data/gameData';
 import { ADMIN_EMAIL, FIREBASE_AUTH_SETTINGS_URL } from '../firebase';
 import { downloadRecapCsv, downloadRecapExcel } from '../utils/recapStorage';
 
@@ -194,7 +194,7 @@ export function RecapModal({
               ·
             </span>
             <span>
-              Avg Quiz: <strong className="text-emerald-700">{avgCorrect} / 5</strong>
+              Avg Quiz: <strong className="text-emerald-700">{avgCorrect} / {QUIZ_QUESTIONS.length}</strong>
             </span>
 
             <div className="flex items-center gap-2 ml-1">
@@ -306,11 +306,11 @@ export function RecapModal({
                   <th className="py-2.5 px-3 border-b border-slate-200">Absen</th>
                   <th className="py-2.5 px-3 border-b border-slate-200">Chapters</th>
                   <th className="py-2.5 px-3 border-b border-slate-200">Score</th>
-                  <th className="py-2.5 px-2 border-b border-slate-200 text-center">Q1</th>
-                  <th className="py-2.5 px-2 border-b border-slate-200 text-center">Q2</th>
-                  <th className="py-2.5 px-2 border-b border-slate-200 text-center">Q3</th>
-                  <th className="py-2.5 px-2 border-b border-slate-200 text-center">Q4</th>
-                  <th className="py-2.5 px-2 border-b border-slate-200 text-center">Q5</th>
+                  {QUIZ_QUESTIONS.map((_, qIdx) => (
+                    <th key={qIdx} className="py-2.5 px-1.5 border-b border-slate-200 text-center">
+                      Q{qIdx + 1}
+                    </th>
+                  ))}
                   <th className="py-2.5 px-3 border-b border-slate-200 text-center">Quiz</th>
                   <th className="py-2.5 px-3 border-b border-slate-200">Updated</th>
                   {(isAdmin || !user) && (
@@ -343,11 +343,12 @@ export function RecapModal({
                       <td className="py-2.5 px-3">{rec.absenNumber}</td>
                       <td className="py-2.5 px-3 font-bold text-sky-700">{chaptersCount}/5</td>
                       <td className="py-2.5 px-3 font-bold text-amber-800">{rec.score}</td>
-                      {[1, 2, 3, 4, 5].map((qNum) => {
+                      {QUIZ_QUESTIONS.map((_, qIdx) => {
+                        const qNum = qIdx + 1;
                         const ans = rec.answers.find((a) => a.questionNumber === qNum);
                         if (!ans) {
                           return (
-                            <td key={qNum} className="py-2.5 px-2 text-center text-slate-400">
+                            <td key={qNum} className="py-2.5 px-1.5 text-center text-slate-400">
                               -
                             </td>
                           );
@@ -355,12 +356,12 @@ export function RecapModal({
                         return (
                           <td
                             key={qNum}
-                            title={`Answer ${ans.selectedLetter}: ${ans.selectedText}`}
-                            className={`py-2.5 px-2 text-center font-bold ${
+                            title={`Q${qNum} (${ans.isCorrect ? 'Right' : 'Wrong'}) · Answer ${ans.selectedLetter}: ${ans.selectedText}`}
+                            className={`py-2.5 px-1.5 text-center font-bold ${
                               ans.isCorrect ? 'text-emerald-700' : 'text-rose-700'
                             }`}
                           >
-                            {ans.isCorrect ? '✓ Right' : '✗ Wrong'}
+                            {ans.isCorrect ? '✓' : '✗'}
                           </td>
                         );
                       })}

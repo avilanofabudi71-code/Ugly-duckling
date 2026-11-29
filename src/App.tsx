@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { SoundEngine, VoiceNarrator } from './audio/soundEngine';
+import { ChapterPracticeModal } from './components/ChapterPracticeModal';
 import { CreativeCommonsFooter } from './components/CreativeCommonsFooter';
 import { GameHud } from './components/GameHud';
 import { LearningModal } from './components/LearningModal';
@@ -17,6 +18,8 @@ import { StoryboardModal } from './components/StoryboardModal';
 import { TitleScreen } from './components/TitleScreen';
 import {
   ChapterId,
+  PracticeStage,
+  QUIZ_QUESTIONS,
   StoryModalAction,
   StoryModalData,
   StudentIdentity,
@@ -108,13 +111,20 @@ export default function App() {
   const [interactPrompt, setInteractPrompt] = useState<string | null>(null);
 
   const [storyModalData, setStoryModalData] = useState<StoryModalData | null>(null);
+  const [practiceStage, setPracticeStage] = useState<PracticeStage | null>(null);
+  const practiceCompleteRef = useRef<(() => void) | null>(null);
   const [storyboardOpen, setStoryboardOpen] = useState(false);
   const [learningOpen, setLearningOpen] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
 
   const modalOpen =
-    Boolean(storyModalData) || storyboardOpen || learningOpen || quizOpen || recapOpen;
+    Boolean(storyModalData) ||
+    Boolean(practiceStage) ||
+    storyboardOpen ||
+    learningOpen ||
+    quizOpen ||
+    recapOpen;
 
   useEffect(() => {
     return () => {
@@ -307,7 +317,7 @@ export default function App() {
           mastery: Math.min(100, empathyRef.current),
           completedChapters: Array.from(nextSet).sort((a, b) => a - b),
           correctCount: 0,
-          totalQuestions: 5,
+          totalQuestions: QUIZ_QUESTIONS.length,
           answers: [],
           completedAt: new Date().toLocaleString('en-GB', {
             year: 'numeric',
@@ -323,6 +333,23 @@ export default function App() {
     [syncRecordToCloud]
   );
 
+  const handleOpenChapterPractice = useCallback(
+    (stage: PracticeStage, onComplete: () => void) => {
+      practiceCompleteRef.current = onComplete;
+      setPracticeStage(stage);
+    },
+    []
+  );
+
+  const handleCompleteChapterPractice = useCallback(() => {
+    sound.playButtonClick();
+    narrator.stop();
+    const cb = practiceCompleteRef.current;
+    practiceCompleteRef.current = null;
+    setPracticeStage(null);
+    if (cb) cb();
+  }, [sound, narrator]);
+
   const canvasCallbacks = useMemo<StorybookCallbacks>(
     () => ({
       onChapterChanged: (ch, objective, subtitle) => {
@@ -337,6 +364,7 @@ export default function App() {
       onAddReward: addReward,
       onCompleteChapter: handleCompleteChapter,
       onOpenStoryModal: openStoryModal,
+      onOpenChapterPractice: handleOpenChapterPractice,
       onOpenQuiz: () => {
         setQuizOpen(true);
       },
@@ -346,7 +374,7 @@ export default function App() {
         controllerRef.current = ctrl;
       }
     }),
-    [addReward, handleCompleteChapter, openStoryModal, showToast]
+    [addReward, handleCompleteChapter, openStoryModal, handleOpenChapterPractice, showToast]
   );
 
   const startGameFlow = useCallback(
@@ -596,6 +624,15 @@ export default function App() {
         data={storyModalData}
         onAction={handleStoryAction}
         onSpeak={handleSpeakStoryModal}
+      />
+
+      {/* Orientation / Complication / Resolution Vocabulary & Past Tense Practice */}
+      <ChapterPracticeModal
+        stage={practiceStage}
+        onAddReward={addReward}
+        onPlayTone={handlePlayQuizTone}
+        onSpeak={handleQuizSpeak}
+        onCompleteStage={handleCompleteChapterPractice}
       />
 
       {/* Storyboard Flowchart Modal */}

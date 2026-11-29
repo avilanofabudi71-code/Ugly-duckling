@@ -64,6 +64,8 @@ export function QuizModal({
   const badgeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const savedAttemptRef = useRef(false);
 
+  const totalQuestions = QUIZ_QUESTIONS.length;
+
   useEffect(() => {
     if (open) {
       setQuizIndex(0);
@@ -72,7 +74,8 @@ export function QuizModal({
       setAnswers([]);
       setShowResult(false);
       savedAttemptRef.current = false;
-      onSpeak(`Question 1. ${QUIZ_QUESTIONS[0].q}`);
+      const q0 = QUIZ_QUESTIONS[0];
+      onSpeak(`Question 1. ${q0.passage ? q0.passage + ' ' : ''}${q0.q}`);
     }
   }, [open, onSpeak]);
 
@@ -85,7 +88,12 @@ export function QuizModal({
     const name = (identity.name || 'Star Student').trim();
     const cls = (identity.className || '-').trim();
     const absen = (identity.absenNumber || '-').trim();
-    const starsCount = quizCorrect >= 4 ? 3 : quizCorrect >= 2 ? 2 : 1;
+    const starsCount =
+      quizCorrect >= Math.ceil(totalQuestions * 0.8)
+        ? 3
+        : quizCorrect >= Math.ceil(totalQuestions * 0.5)
+          ? 2
+          : 1;
 
     const grad = ctx.createLinearGradient(0, 0, 640, 360);
     grad.addColorStop(0, '#fffbeb');
@@ -102,11 +110,11 @@ export function QuizModal({
     ctx.strokeRect(24, 24, 592, 312);
 
     ctx.fillStyle = '#0284c7';
-    ctx.fillRect(120, 34, 400, 32);
+    ctx.fillRect(95, 34, 450, 32);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 14px Nunito, sans-serif';
+    ctx.font = 'bold 13px Nunito, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('ENGLISH NARRATIVE TEXT COMPLETION BADGE', 320, 55);
+    ctx.fillText('ENGLISH NARRATIVE & READING COMPREHENSION BADGE', 320, 55);
 
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 26px Fredoka, sans-serif';
@@ -138,19 +146,19 @@ export function QuizModal({
     ctx.fillStyle = '#334155';
     ctx.font = 'bold 15px Nunito, sans-serif';
     ctx.fillText(
-      `Score: ${score}   ·   Quiz: ${quizCorrect}/5   ·   Mastery: ${Math.min(100, empathy)}%`,
+      `Score: ${score}   ·   Quiz: ${quizCorrect}/${totalQuestions}   ·   Mastery: ${Math.min(100, empathy)}%`,
       320,
       282
     );
 
     ctx.fillStyle = '#64748b';
-    ctx.font = '600 13px Nunito, sans-serif';
+    ctx.font = '600 12px Nunito, sans-serif';
     ctx.fillText(
-      'Skills: Orientation · Complication · Resolution · Past Tense · Direct Speech',
+      'Orientation · Complication · Resolution · Vocabulary · Past Tense · Reading Comprehension',
       320,
       315
     );
-  }, [identity, quizCorrect, score, empathy]);
+  }, [identity, quizCorrect, score, empathy, totalQuestions]);
 
   useEffect(() => {
     if (showResult) {
@@ -163,7 +171,12 @@ export function QuizModal({
   const currentQuestion = QUIZ_QUESTIONS[quizIndex];
   const answered = selectedIdx !== null;
   const isCorrect = selectedIdx === currentQuestion.correct;
-  const starsCount = quizCorrect >= 4 ? 3 : quizCorrect >= 2 ? 2 : 1;
+  const starsCount =
+    quizCorrect >= Math.ceil(totalQuestions * 0.8)
+      ? 3
+      : quizCorrect >= Math.ceil(totalQuestions * 0.5)
+        ? 2
+        : 1;
 
   const handleSelectOption = (idx: number) => {
     if (answered) return;
@@ -180,7 +193,7 @@ export function QuizModal({
 
     if (correct) {
       setQuizCorrect((c) => c + 1);
-      onAddReward(40, 5);
+      onAddReward(30, 2);
       onPlayQuizTone(true);
     } else {
       onPlayQuizTone(false);
@@ -189,11 +202,12 @@ export function QuizModal({
   };
 
   const handleNext = () => {
-    if (quizIndex < QUIZ_QUESTIONS.length - 1) {
+    if (quizIndex < totalQuestions - 1) {
       const nextIdx = quizIndex + 1;
       setQuizIndex(nextIdx);
       setSelectedIdx(null);
-      onSpeak(`Question ${nextIdx + 1}. ${QUIZ_QUESTIONS[nextIdx].q}`);
+      const nextQ = QUIZ_QUESTIONS[nextIdx];
+      onSpeak(`Question ${nextIdx + 1}. ${nextQ.passage ? nextQ.passage + ' ' : ''}${nextQ.q}`);
     } else {
       setShowResult(true);
       if (!savedAttemptRef.current) {
@@ -206,7 +220,7 @@ export function QuizModal({
           score,
           mastery: Math.min(100, empathy),
           correctCount: quizCorrect,
-          totalQuestions: QUIZ_QUESTIONS.length,
+          totalQuestions,
           answers,
           completedAt: new Date().toLocaleString('en-GB', {
             year: 'numeric',
@@ -219,7 +233,7 @@ export function QuizModal({
         onQuizComplete(record);
       }
       onSpeak(
-        `Congratulations! Adventure complete. You answered ${quizCorrect} out of 5 questions correctly with a total score of ${score}.`
+        `Congratulations! Adventure complete. You answered ${quizCorrect} out of ${totalQuestions} questions correctly with a total score of ${score}.`
       );
     }
   };
@@ -244,14 +258,19 @@ export function QuizModal({
       <div className="story-panel max-w-2xl w-full rounded-3xl p-5 sm:p-7 animate-pop max-h-[92vh] overflow-y-auto custom-scroll">
         {!showResult ? (
           <div>
-            <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
               <span className="text-xs font-extrabold text-purple-800 tabular-nums">
-                Narrative Text Quiz · Question {quizIndex + 1} / {QUIZ_QUESTIONS.length}
+                {currentQuestion.skillTag || 'Narrative Text Quiz'} · Question {quizIndex + 1} /{' '}
+                {totalQuestions}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => onSpeak(currentQuestion.q)}
+                  onClick={() =>
+                    onSpeak(
+                      `${currentQuestion.passage ? currentQuestion.passage + ' ' : ''}${currentQuestion.q}`
+                    )
+                  }
                   aria-label="Read question aloud"
                   className="w-9 h-9 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 flex items-center justify-center cursor-pointer"
                 >
@@ -268,8 +287,16 @@ export function QuizModal({
               </div>
             </div>
 
+            {/* Progress Bar */}
+            <div className="w-full h-1.5 bg-purple-900/15 rounded-full overflow-hidden mb-3">
+              <div
+                className="h-full bg-gradient-to-r from-purple-500 to-indigo-600 rounded-full transition-all duration-300"
+                style={{ width: `${Math.round(((quizIndex + 1) / totalQuestions) * 100)}%` }}
+              />
+            </div>
+
             {/* Student identity inline confirmation / quick edit */}
-            <div className="grid grid-cols-3 gap-2 mb-4 p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs">
+            <div className="grid grid-cols-3 gap-2 mb-3.5 p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs">
               <div>
                 <label htmlFor="quiz-id-name" className="block font-bold text-slate-600 mb-0.5">
                   Name:
@@ -314,11 +341,23 @@ export function QuizModal({
               </div>
             </div>
 
-            <h2 className="text-lg sm:text-2xl font-bold text-slate-900 mb-4 leading-snug">
+            {/* Reading Comprehension Passage Box */}
+            {currentQuestion.passage && (
+              <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 mb-3.5">
+                <p className="text-[11px] font-extrabold text-sky-800 uppercase tracking-wide mb-1">
+                  Reading Passage
+                </p>
+                <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
+                  {currentQuestion.passage}
+                </p>
+              </div>
+            )}
+
+            <h2 className="text-base sm:text-xl font-bold text-slate-900 mb-3.5 leading-snug">
               {currentQuestion.q}
             </h2>
 
-            <div className="grid grid-cols-1 gap-2.5 mb-4">
+            <div className="grid grid-cols-1 gap-2 mb-4">
               {currentQuestion.options.map((optText, idx) => {
                 let btnStyle =
                   'border-slate-200 bg-white hover:border-purple-400 hover:bg-purple-50 text-slate-800';
@@ -338,7 +377,7 @@ export function QuizModal({
                     type="button"
                     disabled={answered}
                     onClick={() => handleSelectOption(idx)}
-                    className={`w-full text-left p-3.5 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center gap-3 cursor-pointer disabled:cursor-default ${btnStyle}`}
+                    className={`w-full text-left p-3 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center gap-3 cursor-pointer disabled:cursor-default ${btnStyle}`}
                   >
                     <span className="w-7 h-7 rounded-lg bg-purple-100 text-purple-800 flex items-center justify-center shrink-0 font-extrabold text-xs">
                       {LETTERS[idx]}
@@ -368,7 +407,7 @@ export function QuizModal({
                   onClick={handleNext}
                   className="btn-story px-6 py-2.5 rounded-2xl bg-gradient-to-b from-purple-500 to-indigo-600 text-white font-bold cursor-pointer"
                 >
-                  {quizIndex < QUIZ_QUESTIONS.length - 1
+                  {quizIndex < totalQuestions - 1
                     ? 'Next Question →'
                     : 'View Results & Save Record 🏆'}
                 </button>
@@ -418,18 +457,19 @@ export function QuizModal({
               {'⭐'.repeat(starsCount) + '☆'.repeat(3 - starsCount)}
             </div>
 
-            {/* Per-Number Right/Wrong Summary */}
-            <div className="flex flex-wrap items-center justify-center gap-2 mb-4 text-xs font-extrabold tabular-nums">
+            {/* Per-Number Right/Wrong Summary (Q1–Q20) */}
+            <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 mb-4 text-[11px] font-extrabold tabular-nums max-w-xl mx-auto">
               {answers.map((ans) => (
                 <span
                   key={ans.questionNumber}
-                  className={`px-2.5 py-1 rounded-lg border ${
+                  title={`Q${ans.questionNumber} (${ans.selectedLetter}): ${ans.selectedText}`}
+                  className={`px-1.5 py-1 rounded-lg border ${
                     ans.isCorrect
                       ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                       : 'bg-rose-50 border-rose-300 text-rose-800'
                   }`}
                 >
-                  Q{ans.questionNumber}: {ans.isCorrect ? '✓ Right' : '✗ Wrong'}
+                  Q{ans.questionNumber} {ans.isCorrect ? '✓' : '✗'}
                 </span>
               ))}
             </div>
@@ -442,7 +482,7 @@ export function QuizModal({
               <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5">
                 <div className="text-xs font-bold text-emerald-800">Quiz Correct</div>
                 <div className="text-xl font-extrabold text-emerald-950">
-                  {quizCorrect}/{QUIZ_QUESTIONS.length}
+                  {quizCorrect}/{totalQuestions}
                 </div>
               </div>
               <div className="rounded-2xl bg-rose-50 border border-rose-200 p-2.5">

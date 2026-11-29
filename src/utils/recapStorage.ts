@@ -52,6 +52,12 @@ function escapeCsvCell(value: string | number): string {
 }
 
 export function downloadRecapCsv(records: StudentRecapRecord[]): void {
+  const maxQ = Math.max(20, ...records.map((r) => Math.max(r.totalQuestions || 0, r.answers.length)));
+  const qHeaders: string[] = [];
+  for (let q = 1; q <= maxQ; q++) {
+    qHeaders.push(`Q${q} Status`, `Q${q} Answer`);
+  }
+
   const headers = [
     'No',
     'Name',
@@ -62,22 +68,13 @@ export function downloadRecapCsv(records: StudentRecapRecord[]): void {
     'Total Score',
     'Mastery (%)',
     'Quiz Correct',
-    'Q1 Status',
-    'Q1 Answer',
-    'Q2 Status',
-    'Q2 Answer',
-    'Q3 Status',
-    'Q3 Answer',
-    'Q4 Status',
-    'Q4 Answer',
-    'Q5 Status',
-    'Q5 Answer',
+    ...qHeaders,
     'Completed At'
   ];
 
   const rows = records.map((rec, idx) => {
     const qCols: string[] = [];
-    for (let q = 1; q <= 5; q++) {
+    for (let q = 1; q <= maxQ; q++) {
       const ans = rec.answers.find((a) => a.questionNumber === q);
       if (ans) {
         qCols.push(ans.isCorrect ? 'Right' : 'Wrong');
@@ -110,7 +107,8 @@ export function downloadRecapCsv(records: StudentRecapRecord[]): void {
     ].map(escapeCsvCell);
   });
 
-  const csvContent = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+  const csvContent =
+    '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.join(','))].join('\r\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -129,9 +127,14 @@ function escapeHtml(text: string | number): string {
 }
 
 export function downloadRecapExcel(records: StudentRecapRecord[]): void {
+  const maxQ = Math.max(20, ...records.map((r) => Math.max(r.totalQuestions || 0, r.answers.length)));
+  const qHeaderHtml = Array.from({ length: maxQ }, (_, i) => i + 1)
+    .map((q) => `<th>Q${q} Status</th><th>Q${q} Answer</th>`)
+    .join('');
+
   const rowsHtml = records
     .map((rec, idx) => {
-      const qCells = [1, 2, 3, 4, 5]
+      const qCells = Array.from({ length: maxQ }, (_, i) => i + 1)
         .map((qNum) => {
           const ans = rec.answers.find((a) => a.questionNumber === qNum);
           if (!ans) {
@@ -193,16 +196,7 @@ export function downloadRecapExcel(records: StudentRecapRecord[]): void {
         <th>Total Score</th>
         <th>Mastery</th>
         <th>Quiz Correct</th>
-        <th>Q1 Status</th>
-        <th>Q1 Answer</th>
-        <th>Q2 Status</th>
-        <th>Q2 Answer</th>
-        <th>Q3 Status</th>
-        <th>Q3 Answer</th>
-        <th>Q4 Status</th>
-        <th>Q4 Answer</th>
-        <th>Q5 Status</th>
-        <th>Q5 Answer</th>
+        ${qHeaderHtml}
         <th>Completed At</th>
       </tr>
     </thead>

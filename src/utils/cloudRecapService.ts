@@ -90,9 +90,9 @@ export async function upsertCloudStudentRecord(
       .map((n) => Math.round(n))
       .filter((n) => n >= 1 && n <= 5)
       .slice(0, 5),
-    correctCount: Math.max(0, Math.min(5, Math.round(record.correctCount))),
-    totalQuestions: 5,
-    answers: (record.answers ?? []).slice(0, 5),
+    correctCount: Math.max(0, Math.min(20, Math.round(record.correctCount))),
+    totalQuestions: Math.max(1, Math.min(20, Math.round(record.totalQuestions || 20))),
+    answers: (record.answers ?? []).slice(0, 20),
     completedAt: (record.completedAt || new Date().toLocaleString('en-GB')).slice(0, 40)
   };
 
