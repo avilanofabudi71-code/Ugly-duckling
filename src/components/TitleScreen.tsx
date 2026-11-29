@@ -1,33 +1,65 @@
-import { BookOpen, Map, Play } from 'lucide-react';
-import { CHAPTERS } from '../data/gameData';
+import { useState } from 'react';
+import { BookOpen, FileSpreadsheet, Map, Play } from 'lucide-react';
+import { CHAPTERS, SCHOOL_LOGO_SRC, StudentIdentity } from '../data/gameData';
 
 interface TitleScreenProps {
+  identity: StudentIdentity;
+  recordCount: number;
+  onChangeIdentity: (next: StudentIdentity) => void;
   onStartGame: () => void;
   onOpenStoryboard: () => void;
   onOpenLearning: () => void;
+  onOpenRecap: () => void;
 }
 
-export function TitleScreen({ onStartGame, onOpenStoryboard, onOpenLearning }: TitleScreenProps) {
+export function TitleScreen({
+  identity,
+  recordCount,
+  onChangeIdentity,
+  onStartGame,
+  onOpenStoryboard,
+  onOpenLearning,
+  onOpenRecap
+}: TitleScreenProps) {
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const handleStartClick = () => {
+    if (!identity.name.trim() || !identity.className.trim() || !identity.absenNumber.trim()) {
+      setValidationError('Please enter your Name, Class, and Absen Number before starting.');
+      return;
+    }
+    setValidationError(null);
+    onStartGame();
+  };
+
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-sky-950/45 via-amber-950/20 to-emerald-950/60">
-      <div className="story-panel max-w-2xl w-full rounded-3xl p-6 sm:p-8 text-center animate-pop">
-        <p className="text-xs sm:text-sm font-extrabold tracking-wide text-amber-800 mb-2">
+    <div className="fixed inset-0 z-40 flex flex-col items-center justify-start sm:justify-center p-4 pt-3 pb-14 bg-gradient-to-b from-sky-950/45 via-amber-950/20 to-emerald-950/60 overflow-y-auto custom-scroll">
+      {/* Top-of-page School Logo */}
+      <div className="mb-2.5 flex flex-col items-center shrink-0">
+        <img
+          src={SCHOOL_LOGO_SRC}
+          alt="SMP Negeri 4 Jember Logo"
+          className="h-16 sm:h-20 w-auto object-contain drop-shadow-md"
+        />
+      </div>
+
+      <div className="story-panel max-w-2xl w-full rounded-3xl p-5 sm:p-7 text-center animate-pop shrink-0">
+        <p className="text-xs sm:text-sm font-extrabold tracking-wide text-amber-800 mb-1.5">
           Interactive 3D Educational Game · English Narrative Text
         </p>
 
-        <h1 className="text-3xl sm:text-5xl font-bold text-amber-950 leading-tight mb-3 text-balance">
+        <h1 className="text-2xl sm:text-4xl font-bold text-amber-950 leading-tight mb-2 text-balance">
           The Ugly Duckling <span className="text-sky-600">3D</span>
         </h1>
 
-        <p className="text-slate-700 text-sm sm:text-base font-semibold max-w-xl mx-auto mb-5 leading-relaxed">
-          Explore an interactive 3D storybook across the seasons to master{' '}
-          <strong>Narrative Text</strong> structure (Orientation, Complication, Resolution, Coda) and
-          key language features like <strong>Simple Past Tense</strong>,{' '}
+        <p className="text-slate-700 text-xs sm:text-sm font-semibold max-w-xl mx-auto mb-4 leading-relaxed">
+          Master <strong>Narrative Text</strong> structure (Orientation, Complication, Resolution,
+          Coda) and language features like <strong>Simple Past Tense</strong>,{' '}
           <strong>Time Connectives</strong>, and <strong>Direct Speech</strong>.
         </p>
 
         {/* Clean unboxed chapter sequence overview */}
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 mb-6 text-xs sm:text-sm font-bold text-slate-600">
+        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 mb-4 text-xs font-bold text-slate-600">
           {CHAPTERS.map((ch, idx) => (
             <span key={ch.id} className="inline-flex items-center gap-1.5">
               <span>
@@ -42,12 +74,89 @@ export function TitleScreen({ onStartGame, onOpenStoryboard, onOpenLearning }: T
           ))}
         </div>
 
+        {/* Student Identity Entry Form */}
+        <div className="rounded-2xl bg-white/85 border border-amber-200 p-3.5 sm:p-4 mb-4 text-left">
+          <p className="text-xs font-extrabold text-amber-900 mb-2.5">
+            Student Identity Entry
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label
+                htmlFor="entry-name"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Name:
+              </label>
+              <input
+                id="entry-name"
+                type="text"
+                maxLength={40}
+                placeholder="Full Name"
+                value={identity.name}
+                onChange={(e) => {
+                  setValidationError(null);
+                  onChangeIdentity({ ...identity, name: e.target.value });
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="entry-class"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Class:
+              </label>
+              <input
+                id="entry-class"
+                type="text"
+                maxLength={16}
+                placeholder="e.g. 8A"
+                value={identity.className}
+                onChange={(e) => {
+                  setValidationError(null);
+                  onChangeIdentity({ ...identity, className: e.target.value });
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="entry-absen"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Absen Number:
+              </label>
+              <input
+                id="entry-absen"
+                type="text"
+                maxLength={8}
+                placeholder="e.g. 12"
+                value={identity.absenNumber}
+                onChange={(e) => {
+                  setValidationError(null);
+                  onChangeIdentity({ ...identity, absenNumber: e.target.value });
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:border-sky-500"
+              />
+            </div>
+          </div>
+
+          {validationError && (
+            <p className="mt-2 text-xs font-bold text-rose-700" role="alert">
+              {validationError}
+            </p>
+          )}
+        </div>
+
         {/* Primary & Secondary Actions */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-5">
+        <div className="flex flex-wrap items-center justify-center gap-2.5 mb-3.5">
           <button
             type="button"
-            onClick={onStartGame}
-            className="btn-story w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white text-lg font-bold tracking-wide inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={handleStartClick}
+            className="btn-story w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white text-base sm:text-lg font-bold tracking-wide inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Play className="w-5 h-5 fill-current" />
             <span>Start Adventure</span>
@@ -56,19 +165,28 @@ export function TitleScreen({ onStartGame, onOpenStoryboard, onOpenLearning }: T
           <button
             type="button"
             onClick={onOpenStoryboard}
-            className="btn-story w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 text-white text-base font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+            className="btn-story w-full sm:w-auto px-4 py-3 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Map className="w-4 h-4" />
-            <span>Storyboard Map</span>
+            <span>Storyboard</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenLearning}
-            className="btn-story w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 text-white text-base font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+            className="btn-story w-full sm:w-auto px-4 py-3 rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <BookOpen className="w-4 h-4" />
-            <span>Grammar &amp; Notes</span>
+            <span>Grammar</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenRecap}
+            className="btn-story w-full sm:w-auto px-4 py-3 rounded-2xl bg-gradient-to-b from-indigo-500 to-purple-600 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Student Recap ({recordCount})</span>
           </button>
         </div>
 

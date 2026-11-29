@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, Printer, RotateCcw, Volume2, X } from 'lucide-react';
-import { QUIZ_QUESTIONS } from '../data/gameData';
+import { Download, FileSpreadsheet, Printer, RotateCcw, Volume2, X } from 'lucide-react';
+import {
+  QUIZ_QUESTIONS,
+  QuestionAnswerRecord,
+  StudentIdentity,
+  StudentRecapRecord
+} from '../data/gameData';
 
 interface QuizModalProps {
   open: boolean;
+  identity: StudentIdentity;
   score: number;
   empathy: number;
+  onChangeIdentity: (next: StudentIdentity) => void;
   onAddReward: (points: number, empathy: number) => void;
-  onQuizComplete: (correctCount: number) => void;
+  onQuizComplete: (record: StudentRecapRecord) => void;
   onPlayQuizTone: (isCorrect: boolean) => void;
   onSpeak: (text: string) => void;
+  onOpenRecap: () => void;
   onClose: () => void;
   onReplayGame: () => void;
 }
@@ -18,29 +26,34 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 
 export function QuizModal({
   open,
+  identity,
   score,
   empathy,
+  onChangeIdentity,
   onAddReward,
   onQuizComplete,
   onPlayQuizTone,
   onSpeak,
+  onOpenRecap,
   onClose,
   onReplayGame
 }: QuizModalProps) {
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizCorrect, setQuizCorrect] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<QuestionAnswerRecord[]>([]);
   const [showResult, setShowResult] = useState(false);
-  const [studentName, setStudentName] = useState('Star Student');
   const badgeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const savedAttemptRef = useRef(false);
 
-  // Reset quiz when opened
   useEffect(() => {
     if (open) {
       setQuizIndex(0);
       setQuizCorrect(0);
       setSelectedIdx(null);
+      setAnswers([]);
       setShowResult(false);
+      savedAttemptRef.current = false;
       onSpeak(`Question 1. ${QUIZ_QUESTIONS[0].q}`);
     }
   }, [open, onSpeak]);
@@ -51,7 +64,9 @@ export function QuizModal({
     const ctx = bCanvas.getContext('2d');
     if (!ctx) return;
 
-    const name = (studentName || 'Star Student').trim();
+    const name = (identity.name || 'Star Student').trim();
+    const cls = (identity.className || '-').trim();
+    const absen = (identity.absenNumber || '-').trim();
     const starsCount = quizCorrect >= 4 ? 3 : quizCorrect >= 2 ? 2 : 1;
 
     const grad = ctx.createLinearGradient(0, 0, 640, 360);
@@ -69,34 +84,38 @@ export function QuizModal({
     ctx.strokeRect(24, 24, 592, 312);
 
     ctx.fillStyle = '#0284c7';
-    ctx.fillRect(120, 38, 400, 34);
+    ctx.fillRect(120, 34, 400, 32);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 15px Nunito, sans-serif';
+    ctx.font = 'bold 14px Nunito, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('ENGLISH NARRATIVE TEXT COMPLETION BADGE', 320, 60);
+    ctx.fillText('ENGLISH NARRATIVE TEXT COMPLETION BADGE', 320, 55);
 
     ctx.fillStyle = '#78350f';
-    ctx.font = 'bold 27px Fredoka, sans-serif';
-    ctx.fillText('The Ugly Duckling 3D Adventure', 320, 112);
+    ctx.font = 'bold 26px Fredoka, sans-serif';
+    ctx.fillText('The Ugly Duckling 3D Adventure', 320, 102);
 
     ctx.fillStyle = '#475569';
-    ctx.font = '600 15px Nunito, sans-serif';
-    ctx.fillText('Proudly awarded to:', 320, 146);
+    ctx.font = '600 14px Nunito, sans-serif';
+    ctx.fillText('Proudly awarded to:', 320, 132);
 
     ctx.fillStyle = '#0f766e';
-    ctx.font = 'bold 34px Fredoka, sans-serif';
-    ctx.fillText(name, 320, 190);
+    ctx.font = 'bold 32px Fredoka, sans-serif';
+    ctx.fillText(name, 320, 170);
+
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 14px Nunito, sans-serif';
+    ctx.fillText(`Class: ${cls}   ·   Absen Number: ${absen}`, 320, 195);
 
     ctx.strokeStyle = '#14b8a6';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(160, 202);
-    ctx.lineTo(480, 202);
+    ctx.moveTo(160, 208);
+    ctx.lineTo(480, 208);
     ctx.stroke();
 
     ctx.fillStyle = '#f59e0b';
-    ctx.font = '32px sans-serif';
-    ctx.fillText('★'.repeat(starsCount) + '☆'.repeat(3 - starsCount), 320, 245);
+    ctx.font = '30px sans-serif';
+    ctx.fillText('★'.repeat(starsCount) + '☆'.repeat(3 - starsCount), 320, 246);
 
     ctx.fillStyle = '#334155';
     ctx.font = 'bold 15px Nunito, sans-serif';
@@ -113,7 +132,7 @@ export function QuizModal({
       320,
       315
     );
-  }, [studentName, quizCorrect, score, empathy]);
+  }, [identity, quizCorrect, score, empathy]);
 
   useEffect(() => {
     if (showResult) {
@@ -132,6 +151,15 @@ export function QuizModal({
     if (answered) return;
     setSelectedIdx(idx);
     const correct = idx === currentQuestion.correct;
+
+    const recordItem: QuestionAnswerRecord = {
+      questionNumber: quizIndex + 1,
+      selectedLetter: LETTERS[idx],
+      selectedText: currentQuestion.options[idx],
+      isCorrect: correct
+    };
+    setAnswers((prev) => [...prev, recordItem]);
+
     if (correct) {
       setQuizCorrect((c) => c + 1);
       onAddReward(40, 5);
@@ -150,7 +178,28 @@ export function QuizModal({
       onSpeak(`Question ${nextIdx + 1}. ${QUIZ_QUESTIONS[nextIdx].q}`);
     } else {
       setShowResult(true);
-      onQuizComplete(quizCorrect);
+      if (!savedAttemptRef.current) {
+        savedAttemptRef.current = true;
+        const record: StudentRecapRecord = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name: identity.name.trim() || 'Star Student',
+          className: identity.className.trim() || '-',
+          absenNumber: identity.absenNumber.trim() || '-',
+          score,
+          mastery: Math.min(100, empathy),
+          correctCount: quizCorrect,
+          totalQuestions: QUIZ_QUESTIONS.length,
+          answers,
+          completedAt: new Date().toLocaleString('en-GB', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          })
+        };
+        onQuizComplete(record);
+      }
       onSpeak(
         `Congratulations! Adventure complete. You answered ${quizCorrect} out of 5 questions correctly with a total score of ${score}.`
       );
@@ -198,6 +247,49 @@ export function QuizModal({
                 >
                   <X className="w-4 h-4" />
                 </button>
+              </div>
+            </div>
+
+            {/* Student identity inline confirmation / quick edit */}
+            <div className="grid grid-cols-3 gap-2 mb-4 p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs">
+              <div>
+                <label htmlFor="quiz-id-name" className="block font-bold text-slate-600 mb-0.5">
+                  Name:
+                </label>
+                <input
+                  id="quiz-id-name"
+                  type="text"
+                  value={identity.name}
+                  placeholder="Full Name"
+                  onChange={(e) => onChangeIdentity({ ...identity, name: e.target.value })}
+                  className="w-full px-2 py-1 rounded-lg border border-amber-300 bg-white font-bold text-slate-900"
+                />
+              </div>
+              <div>
+                <label htmlFor="quiz-id-class" className="block font-bold text-slate-600 mb-0.5">
+                  Class:
+                </label>
+                <input
+                  id="quiz-id-class"
+                  type="text"
+                  value={identity.className}
+                  placeholder="e.g. 8A"
+                  onChange={(e) => onChangeIdentity({ ...identity, className: e.target.value })}
+                  className="w-full px-2 py-1 rounded-lg border border-amber-300 bg-white font-bold text-slate-900"
+                />
+              </div>
+              <div>
+                <label htmlFor="quiz-id-absen" className="block font-bold text-slate-600 mb-0.5">
+                  Absen Number:
+                </label>
+                <input
+                  id="quiz-id-absen"
+                  type="text"
+                  value={identity.absenNumber}
+                  placeholder="e.g. 12"
+                  onChange={(e) => onChangeIdentity({ ...identity, absenNumber: e.target.value })}
+                  className="w-full px-2 py-1 rounded-lg border border-amber-300 bg-white font-bold text-slate-900 tabular-nums"
+                />
               </div>
             </div>
 
@@ -257,28 +349,44 @@ export function QuizModal({
                 >
                   {quizIndex < QUIZ_QUESTIONS.length - 1
                     ? 'Next Question →'
-                    : 'View Results & Badge 🏆'}
+                    : 'View Results & Save Record 🏆'}
                 </button>
               </div>
             )}
           </div>
         ) : (
           <div className="text-center">
-            <p className="text-xs font-extrabold text-amber-800 mb-1">Adventure Complete</p>
+            <p className="text-xs font-extrabold text-amber-800 mb-1">
+              Adventure Complete · Work Recorded
+            </p>
             <h2 className="text-2xl sm:text-3xl font-bold text-amber-950 mb-1">
-              Well Done, White Swan Scholar!
+              Well Done, {identity.name || 'White Swan Scholar'}!
             </h2>
-            <p className="text-sm font-semibold text-slate-600 mb-4">
-              {starsCount === 3
-                ? 'Outstanding! You mastered Narrative Text structure, Past Tense, and story values!'
-                : 'Great effort! You completed the English Narrative Text adventure!'}
+            <p className="text-xs sm:text-sm font-bold text-slate-600 mb-3 tabular-nums">
+              Class {identity.className || '-'} · Absen Number {identity.absenNumber || '-'}
             </p>
 
             <div className="text-4xl sm:text-5xl mb-3 tracking-widest" aria-label={`${starsCount} out of 3 stars`}>
               {'⭐'.repeat(starsCount) + '☆'.repeat(3 - starsCount)}
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto mb-5 tabular-nums">
+            {/* Per-Number Right/Wrong Summary */}
+            <div className="flex flex-wrap items-center justify-center gap-2 mb-4 text-xs font-extrabold tabular-nums">
+              {answers.map((ans) => (
+                <span
+                  key={ans.questionNumber}
+                  className={`px-2.5 py-1 rounded-lg border ${
+                    ans.isCorrect
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                      : 'bg-rose-50 border-rose-300 text-rose-800'
+                  }`}
+                >
+                  Q{ans.questionNumber}: {ans.isCorrect ? '✓ Right' : '✗ Wrong'}
+                </span>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto mb-4 tabular-nums">
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-2.5">
                 <div className="text-xs font-bold text-amber-800">Total Score</div>
                 <div className="text-xl font-extrabold text-amber-950">{score}</div>
@@ -297,23 +405,6 @@ export function QuizModal({
               </div>
             </div>
 
-            <div className="max-w-sm mx-auto mb-4">
-              <label
-                htmlFor="student-name-input"
-                className="block text-xs font-bold text-slate-600 mb-1"
-              >
-                Enter Your Name for the Completion Badge:
-              </label>
-              <input
-                id="student-name-input"
-                type="text"
-                maxLength={28}
-                value={studentName}
-                onChange={(e) => setStudentName(e.target.value)}
-                className="w-full px-4 py-2 rounded-xl border-2 border-amber-300 bg-white text-center font-bold text-slate-800 focus:outline-none focus:border-amber-500"
-              />
-            </div>
-
             <div id="print-badge-area" className="flex justify-center mb-5">
               <canvas
                 ref={badgeCanvasRef}
@@ -327,23 +418,31 @@ export function QuizModal({
               <button
                 type="button"
                 onClick={handleDownloadBadge}
-                className="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                className="btn-story px-4 py-2.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Badge (PNG)</span>
+                <span>Download Badge</span>
               </button>
               <button
                 type="button"
                 onClick={handlePrintBadge}
-                className="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                className="btn-story px-4 py-2.5 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print Certificate</span>
               </button>
               <button
                 type="button"
+                onClick={onOpenRecap}
+                className="btn-story px-4 py-2.5 rounded-2xl bg-gradient-to-b from-indigo-500 to-purple-600 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Download Recap</span>
+              </button>
+              <button
+                type="button"
                 onClick={onReplayGame}
-                className="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                className="btn-story px-4 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Play Again</span>

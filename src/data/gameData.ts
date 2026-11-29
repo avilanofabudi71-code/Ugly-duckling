@@ -4,6 +4,34 @@ export type InteractTarget = 'nest' | 'farm' | 'shelter' | 'reflect' | 'oldSwan'
 
 export type LearningTabKey = 'structure' | 'language' | 'verbs';
 
+export const SCHOOL_LOGO_SRC = '/assets/aistudio/Logo_sniper_hitam__2__1dd85f5d.png';
+
+export interface StudentIdentity {
+  name: string;
+  className: string;
+  absenNumber: string;
+}
+
+export interface QuestionAnswerRecord {
+  questionNumber: number;
+  selectedLetter: string;
+  selectedText: string;
+  isCorrect: boolean;
+}
+
+export interface StudentRecapRecord {
+  id: string;
+  name: string;
+  className: string;
+  absenNumber: string;
+  score: number;
+  mastery: number;
+  correctCount: number;
+  totalQuestions: number;
+  answers: QuestionAnswerRecord[];
+  completedAt: string;
+}
+
 export interface ChapterInfo {
   id: ChapterId;
   title: string;
