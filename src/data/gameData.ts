@@ -2,7 +2,7 @@ export type ChapterId = 1 | 2 | 3 | 4 | 5;
 
 export type InteractTarget = 'nest' | 'farm' | 'shelter' | 'reflect' | 'oldSwan' | null;
 
-export type LearningTabKey = 'moral' | 'sains' | 'narasi';
+export type LearningTabKey = 'structure' | 'language' | 'verbs';
 
 export interface ChapterInfo {
   id: ChapterId;
@@ -50,182 +50,202 @@ export interface StoryModalData {
 export const CHAPTERS: ChapterInfo[] = [
   {
     id: 1,
-    title: 'Penetasan di Tepi Kolam',
-    shortTitle: 'Kolam Musim Semi',
+    title: 'Orientation: By the Spring Pond',
+    shortTitle: 'Orientation',
     icon: '🥚',
-    theme: 'Menghargai Perbedaan',
-    desc: 'Tetaskan telur di sarang tepi kolam dan kumpulkan 3 Bintang Pengetahuan.'
+    theme: 'Setting, Characters & Past Tense',
+    desc: 'Hatch the eggs by the pond and collect 3 Narrative Knowledge Stars.'
   },
   {
     id: 2,
-    title: 'Ujian di Peternakan',
-    shortTitle: 'Peternakan',
+    title: 'Complication: Trials at the Farmyard',
+    shortTitle: 'Complication',
     icon: '🌾',
-    theme: 'Anti-Perundungan & Empati',
-    desc: 'Hadapi ejekan hewan peternakan dengan pilihan dialog penuh empati.'
+    theme: 'Direct Speech & Saying Verbs',
+    desc: 'Face teasing at the farmyard using polite Direct Speech and empathy.'
   },
   {
     id: 3,
-    title: 'Bertahan di Musim Dingin',
-    shortTitle: 'Musim Dingin',
+    title: 'Rising Action: Surviving Winter',
+    shortTitle: 'Time Connectives',
     icon: '❄️',
-    theme: 'Ketangguhan (Resilience)',
-    desc: 'Kumpulkan 3 ranting & beri hangat di salju, lalu capai pondok hangat.'
+    theme: 'Time Connectives & Irregular Verbs',
+    desc: 'Gather 3 winter language clues in the snow and reach the warm cabin.'
   },
   {
     id: 4,
-    title: 'Keajaiban Musim Semi',
-    shortTitle: 'Danau Transformasi',
+    title: 'Resolution: The Spring Miracle',
+    shortTitle: 'Resolution',
     icon: '🦢',
-    theme: 'Percaya Diri & Jati Diri',
-    desc: 'Berenang ke cermin air danau dan saksikan transformasi menjadi Angsa Putih!'
+    theme: 'Resolution & Coda (Moral Value)',
+    desc: 'Swim to the lake mirror and transform into a graceful White Swan!'
   },
   {
     id: 5,
-    title: 'Kuis & Refleksi Pembelajaran',
-    shortTitle: 'Kuis & Lencana',
+    title: 'Narrative Text Quiz & Certificate',
+    shortTitle: 'Quiz & Badge',
     icon: '🏆',
-    theme: 'Evaluasi & Lencana',
-    desc: 'Jawab 5 kuis interaktif dan raih lencana penyelesaian yang bisa diunduh.'
+    theme: 'Grammar & Structure Check',
+    desc: 'Answer 5 English Narrative Text questions and earn your badge.'
   }
 ];
 
 export const KNOWLEDGE_STARS_DATA: KnowledgeStarItem[] = [
   {
-    title: 'Bintang Pengetahuan 1: Unik Itu Indah',
-    text: 'Di alam, setiap makhluk hidup tumbuh dengan kecepatan dan bentuk berbeda. Anak angsa lahir berbulu abu-abu agar tersamar dari pemangsa di tepi danau.',
-    lesson: 'Perbedaan fisik bukanlah kekurangan, melainkan keunikan yang patut dihargai.'
+    title: 'Star 1: Orientation (Who, Where, When)',
+    text: 'Every Narrative Text begins with an Orientation. Example: "Once upon a time, in a sunny spring meadow, a mother duck sat patiently on her nest beside a quiet pond."',
+    lesson: 'Orientation introduces the characters (Who), the place (Where), and the time (When) of the story.'
   },
   {
-    title: 'Bintang Pengetahuan 2: Kemampuan Berenang Alami',
-    text: 'Meski bulunya berbeda dari saudara bebek kuning, Si Itik Kelabu sangat pandai berenang karena memiliki kaki berselaput dan bulu tahan air.',
-    lesson: 'Setiap anak memiliki bakat dan kelebihan masing-masing yang bisa dibanggakan.'
+    title: 'Star 2: Simple Past Tense (Action Verbs)',
+    text: 'Narrative texts tell events that happened in the past, so they use Past Tense (V2) action verbs such as hatched, swam, paddled, looked, and felt.',
+    lesson: 'Use Simple Past Tense (Subject + V2) to describe completed actions in a story.'
   },
   {
-    title: 'Bintang Pengetahuan 3: Kasih Sayang Keluarga',
-    text: 'Ibu Bebek tetap menjaga semua anaknya dengan penuh kasih. Lingkungan yang suportif membantu kita tumbuh percaya diri.',
-    lesson: 'Saling menyayangi tanpa membeda-bedakan menciptakan suasana harmonis.'
+    title: 'Star 3: Descriptive Adjectives & Noun Phrases',
+    text: 'Writers use adjectives to help readers imagine the characters and setting: "the fluffy yellow ducklings", "the large grey duckling", and "the shimmering blue pond".',
+    lesson: 'Adjectives make Narrative Text vivid and engaging to read.'
   }
 ];
 
+export const WINTER_CLUES_DATA: KnowledgeStarItem[] = [
+  {
+    title: 'Clue 1: Time Connectives',
+    text: 'Collected Time Connectives: "One winter day", "Soon after", "Meanwhile", and "Finally" link story events in clear chronological order.'
+  },
+  {
+    title: 'Clue 2: Irregular Past Verbs (V2)',
+    text: 'Collected Irregular Verbs: blow → blew, freeze → froze, fly → flew, find → found. They change form instead of adding -ed!'
+  },
+  {
+    title: 'Clue 3: Adverbs of Manner & Place',
+    text: 'Collected Adverbs: "bravely", "quietly", "across the snowy field", and "inside a warm wooden cabin" show how and where events happened.'
+  }
+].map((item) => ({ ...item, lesson: item.text }));
+
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
-    q: 'Mengapa Si Itik Kelabu diejek oleh hewan-hewan di peternakan pada Bab 2?',
+    q: 'What is the main purpose of the "Orientation" paragraph in a Narrative Text?',
     options: [
-      'Karena ia tidak bisa berenang di kolam',
-      'Karena ukuran dan warna bulunya berbeda dari anak bebek lainnya',
-      'Karena ia tidak mau berbagi makanan',
-      'Karena ia suka tidur sepanjang hari'
+      'To list the ingredients and steps to make something',
+      'To introduce the characters, time, and setting of the story',
+      'To end the story with a final problem',
+      'To argue for or against an opinion'
     ],
     correct: 1,
-    explain: 'Benar! Hewan-hewan peternakan mengejek hanya karena penampilan Si Itik berbeda, padahal perbedaan adalah hal yang wajar dan indah.'
+    explain: 'Correct! Orientation opens a Narrative Text by introducing Who (characters), When (time), and Where (setting).'
   },
   {
-    q: 'Sikap empati apa yang paling tepat jika melihat teman diejek karena berbeda?',
+    q: 'Choose the correct Simple Past Tense (V2) sentence for the Ugly Duckling story:',
     options: [
-      'Ikut menertawakan agar dianggap keren',
-      'Membiarkannya saja dan pergi menjauh',
-      'Membela dengan sopan, menghibur, dan mengajaknya berteman',
-      'Membalas dengan ejekan yang lebih kasar'
+      'Yesterday, the grey duckling swimmed across the cold lake.',
+      'Yesterday, the grey duckling swims across the cold lake.',
+      'Yesterday, the grey duckling swam across the cold lake.',
+      'Yesterday, the grey duckling swimming across the cold lake.'
     ],
     correct: 2,
-    explain: 'Tepat sekali! Empati berarti peduli, mendukung teman yang sedih, dan menolak perundungan (bullying) dengan cara yang baik.'
+    explain: 'Great job! "Swim" is an irregular verb whose Simple Past (V2) form is "swam".'
   },
   {
-    q: 'Nilai karakter apa yang ditunjukkan Si Itik saat bertahan melewati musim dingin yang berat?',
+    q: 'Which sentence correctly uses Direct Speech and a Saying Verb from Chapter 2?',
     options: [
-      'Ketangguhan (pantang menyerah meski menghadapi kesulitan)',
-      'Kesombongan terhadap hewan lain',
-      'Rasa malas untuk mencari tempat hangat',
-      'Keinginan untuk membalas dendam'
+      'The rooster shouting, Go away, strange bird.',
+      'The duckling replied calmly, "Being different is nothing to be ashamed of."',
+      'The duckling reply that he was sad.',
+      '"I am unique" say the grey duckling yesterday.'
+    ],
+    correct: 1,
+    explain: 'Spot on! Direct speech uses quotation marks ("...") together with a past-tense saying verb like "replied", "said", or "asked".'
+  },
+  {
+    q: 'Which group of words are Time Connectives commonly used in Narrative Text?',
+    options: [
+      'Beautiful, fluffy, large, white',
+      'Because, although, therefore, however',
+      'Once upon a time, then, soon after, finally',
+      'Quickly, bravely, softly, loudly'
+    ],
+    correct: 2,
+    explain: 'Well done! Time Connectives such as "Once upon a time", "then", "soon after", and "finally" sequence events in a story.'
+  },
+  {
+    q: 'In Narrative Text structure, what happens in the "Resolution" stage?',
+    options: [
+      'The conflict is resolved and the duckling discovers he is a graceful White Swan',
+      'The eggs have not hatched yet at the nest',
+      'The rooster first starts teasing the duckling',
+      'The writer lists the dictionary definitions of verbs'
     ],
     correct: 0,
-    explain: 'Hebat! Ketangguhan (resilience) membuat kita tetap berusaha dan bertahan hingga masa sulit berlalu.'
-  },
-  {
-    q: 'Berdasarkan Fakta Alam, apa perbedaan utama antara angsa dan bebek?',
-    options: [
-      'Bebek berleher jauh lebih panjang daripada angsa',
-      'Angsa tidak bisa berenang di air',
-      'Angsa bertubuh lebih besar, berleher panjang melengkung, dan anak angsa berbulu kelabu',
-      'Bebek dan angsa sama sekali tidak memiliki selaput kaki'
-    ],
-    correct: 2,
-    explain: 'Cerdas! Anak angsa (cygnet) memang lahir dengan bulu abu-abu kecokelatan sebelum tumbuh menjadi angsa putih berleher panjang yang anggun.'
-  },
-  {
-    q: 'Dalam struktur teks narasi (Narrative Text), bagian ketika Si Itik berubah menjadi Angsa Putih yang bahagia disebut...',
-    options: [
-      'Orientation (Pengenalan tokoh dan latar)',
-      'Complication (Munculnya masalah)',
-      'Resolution (Penyelesaian masalah)',
-      'Judul Cerita'
-    ],
-    correct: 2,
-    explain: 'Luar biasa! Resolution adalah bagian penyelesaian konflik dalam cerita narasi, ketika Si Itik menemukan jati dirinya.'
+    explain: 'Excellent! The Resolution solves the main Complication, leading smoothly into the moral lesson (Coda).'
   }
 ];
 
 export const LEARNING_CORNER: Record<LearningTabKey, LearningCardItem[]> = {
-  moral: [
-    {
-      icon: '🌈',
-      title: 'Menghargai Perbedaan',
-      text: 'Setiap orang memiliki ciri fisik, sifat, dan bakat yang unik. Jangan menilai seseorang hanya dari penampilan luarnya saja.'
-    },
-    {
-      icon: '🤝',
-      title: 'Anti-Perundungan & Empati',
-      text: 'Mengejek teman dapat melukai perasaannya. Gunakan kata-kata yang lembut, dengarkan teman yang sedih, dan jadilah pelindung bagi sesama.'
-    },
-    {
-      icon: '💪',
-      title: 'Ketangguhan (Resilience)',
-      text: 'Seperti musim dingin yang pasti berganti musim semi, setiap kesulitan hidup akan berlalu jika kita tetap sabar dan terus berusaha.'
-    },
-    {
-      icon: '✨',
-      title: 'Percaya Diri & Jati Diri',
-      text: 'Setiap anak memiliki waktu mekarnya sendiri. Kenali potensimu dan banggalah menjadi dirimu sendiri.'
-    }
-  ],
-  sains: [
-    {
-      icon: '🦢',
-      title: 'Anak Angsa Berbulu Kelabu (Cygnet)',
-      text: 'Secara ilmiah, anak angsa putih memang menetas dengan bulu abu-abu! Warna ini berfungsi sebagai kamuflase alami dari predator sebelum berganti menjadi bulu putih saat dewasa.'
-    },
-    {
-      icon: '📏',
-      title: 'Perbandingan Bebek vs Angsa',
-      text: 'Bebek berukuran lebih kecil (sekitar 40-60 cm) berleher pendek dan bersuara "kwek-kwek". Angsa berukuran jauh lebih besar (hingga 150 cm) dengan leher melengkung anggun seperti huruf S.'
-    },
-    {
-      icon: '💧',
-      title: 'Rahasia Bulu Anti-Air',
-      text: 'Baik bebek maupun angsa memiliki kelenjar minyak khusus (uropygial gland) di dekat ekor yang melapisi bulu agar tetap kering dan mengapung di air.'
-    }
-  ],
-  narasi: [
+  structure: [
     {
       icon: '📖',
-      title: '1. Orientation (Pengenalan)',
-      text: 'Memperkenalkan tokoh (Ibu Bebek, anak bebek kuning, Si Itik Kelabu) dan latar tempat (kolam di musim semi).'
+      title: '1. Orientation (Introduction)',
+      text: 'Sets the scene and introduces the participants (Who, Where, When). Example: "Once upon a time, by a peaceful pond in spring, four eggs hatched in a cosy nest."'
     },
     {
       icon: '⚡',
-      title: '2. Complication (Konflik)',
-      text: 'Si Itik diejek karena berbeda di peternakan lalu pergi mengembara dan berjuang menghadapi musim dingin yang membeku.'
+      title: '2. Complication (Conflict)',
+      text: 'Describes the rising problems or crises faced by the main character. Example: "The farmyard animals teased the grey duckling, so he wandered alone into the freezing winter."'
     },
     {
       icon: '🌟',
-      title: '3. Resolution (Penyelesaian)',
-      text: 'Musim semi tiba, Si Itik melihat bayangannya di danau dan menyadari dirinya telah tumbuh menjadi Angsa Putih yang anggun dan diterima kawanan angsa.'
+      title: '3. Resolution (Solution)',
+      text: 'Shows how the conflict is finally resolved, for better or worse. Example: "When spring returned, he looked into the clear water and discovered he had grown into a graceful white swan."'
     },
     {
       icon: '💡',
-      title: '4. Coda / Pesan Moral',
-      text: 'Dalam bahasa Inggris (Past Tense), cerita narasi menggunakan kata kerja bentuk lampau (swam, felt, grew) untuk menceritakan kisah yang memberi pelajaran hidup.'
+      title: '4. Re-orientation / Coda (Moral Value)',
+      text: 'An optional closing comment that shares the moral lesson of the narrative: respect differences, reject bullying, stay resilient, and believe in your own potential.'
+    }
+  ],
+  language: [
+    {
+      icon: '⏳',
+      title: 'Simple Past Tense (V2)',
+      text: 'Narratives recount past events using Past Tense verbs. Regular verbs add -ed (hatched, walked, stayed), while irregular verbs change form (swam, grew, felt, became).'
+    },
+    {
+      icon: '💬',
+      title: 'Saying Verbs & Direct Speech',
+      text: 'Dialogues use saying verbs (said, asked, replied, squawked, whispered) and quotation marks: The wise swan said, "Kindness makes you shine brighter than any feather."'
+    },
+    {
+      icon: '🔗',
+      title: 'Time Connectives & Conjunctions',
+      text: 'Words that order events over time: Once upon a time, One day, After that, Meanwhile, Later, Suddenly, Finally.'
+    },
+    {
+      icon: '🎨',
+      title: 'Adjectives & Action Verbs',
+      text: 'Action verbs show physical movement (paddled, flapped, shivered, glided), while adjectives describe nouns clearly (fluffy, clumsy, icy, majestic).'
+    }
+  ],
+  verbs: [
+    {
+      icon: '🥚',
+      title: 'hatch → hatched · wait → waited · look → looked',
+      text: 'Regular Past Verbs (-ed): "Mother Duck waited patiently until all four eggs hatched, and everyone looked at the big grey duckling."'
+    },
+    {
+      icon: '🌊',
+      title: 'swim → swam · paddle → paddled · feel → felt',
+      text: 'Irregular & Regular Mix: "Even though he felt lonely, the duckling swam gracefully across the shimmering pond."'
+    },
+    {
+      icon: '❄️',
+      title: 'blow → blew · freeze → froze · find → found',
+      text: 'Winter Irregular Verbs: "An icy wind blew across the meadow and the water froze, yet he bravely found shelter."'
+    },
+    {
+      icon: '🦢',
+      title: 'grow → grew · see → saw · become → became',
+      text: 'Transformation Irregular Verbs: "He looked into the water, saw his reflection, and realized he had grown and become a white swan!"'
     }
   ]
 };

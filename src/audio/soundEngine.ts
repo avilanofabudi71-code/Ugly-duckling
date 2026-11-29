@@ -306,7 +306,10 @@ export class VoiceNarrator {
     try {
       if (!('speechSynthesis' in window)) return;
       const voices = window.speechSynthesis.getVoices();
-      this.voice = voices.find((v) => v.lang && v.lang.toLowerCase().includes('id')) || null;
+      this.voice =
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en-us')) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en')) ||
+        null;
     } catch {
       // Ignore
     }
@@ -319,9 +322,9 @@ export class VoiceNarrator {
       window.speechSynthesis.cancel();
       const cleanText = text.replace(/[\u{1F300}-\u{1FAFF}]/gu, '');
       const utter = new SpeechSynthesisUtterance(cleanText);
-      utter.lang = 'id-ID';
-      utter.rate = 1.0;
-      utter.pitch = 1.05;
+      utter.lang = 'en-US';
+      utter.rate = 0.96;
+      utter.pitch = 1.04;
       if (this.voice) utter.voice = this.voice;
       window.speechSynthesis.speak(utter);
     } catch {

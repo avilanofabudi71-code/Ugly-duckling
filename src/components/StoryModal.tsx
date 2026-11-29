@@ -37,9 +37,9 @@ export function StoryModal({ data, onAction, onSpeak }: StoryModalProps) {
           <button
             type="button"
             onClick={onSpeak}
-            aria-label="Bacakan dengan Narator Suara"
+            aria-label="Read story aloud"
             className="shrink-0 w-10 h-10 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 flex items-center justify-center transition cursor-pointer"
-            title="Bacakan dengan Narator Suara"
+            title="Read Story Aloud"
           >
             <Volume2 className="w-5 h-5" />
           </button>
@@ -51,7 +51,9 @@ export function StoryModal({ data, onAction, onSpeak }: StoryModalProps) {
 
         {data.lesson && (
           <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 mb-5">
-            <p className="text-xs font-extrabold text-emerald-800 mb-1">💡 Nilai Pembelajaran</p>
+            <p className="text-xs font-extrabold text-emerald-800 mb-1">
+              💡 Narrative Language &amp; Moral Focus
+            </p>
             <p className="text-xs sm:text-sm font-bold text-emerald-950 leading-snug">
               {data.lesson}
             </p>

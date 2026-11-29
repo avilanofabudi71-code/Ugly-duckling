@@ -21,10 +21,10 @@ export default function App() {
   const [score, setScore] = useState(0);
   const [empathy, setEmpathy] = useState(20);
   const [objectiveText, setObjectiveText] = useState(
-    'Dekati sarang bercahaya & tekan E untuk menetaskan telur!'
+    'Walk to the glowing nest & press E to begin the Orientation!'
   );
   const [subtitleText, setSubtitleText] = useState(
-    'Selamat datang di kolam musim semi! Arahkan si itik menuju sarang bercahaya.'
+    'Once upon a time, in spring, a mother duck sat on her nest beside a peaceful pond.'
   );
   const [muted, setMuted] = useState(false);
   const [narratorEnabled, setNarratorEnabled] = useState(true);
@@ -66,7 +66,7 @@ export default function App() {
   const openStoryModal = useCallback(
     (data: StoryModalData) => {
       setStoryModalData(data);
-      const speakText = `${data.title}. ${data.body}${data.lesson ? ' Nilai pembelajaran: ' + data.lesson : ''}`;
+      const speakText = `${data.title}. ${data.body}${data.lesson ? ' Language focus: ' + data.lesson : ''}`;
       narrator.speak(speakText);
     },
     [narrator]
@@ -129,7 +129,7 @@ export default function App() {
     if (!storyModalData) return;
     sound.playButtonClick();
     const speakText = `${storyModalData.title}. ${storyModalData.body}${
-      storyModalData.lesson ? ' Nilai pembelajaran: ' + storyModalData.lesson : ''
+      storyModalData.lesson ? ' Language focus: ' + storyModalData.lesson : ''
     }`;
     narrator.speak(speakText);
   }, [storyModalData, sound, narrator]);

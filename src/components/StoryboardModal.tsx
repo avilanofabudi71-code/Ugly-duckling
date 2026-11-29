@@ -26,16 +26,16 @@ export function StoryboardModal({
         <div className="flex items-center justify-between gap-3 mb-5">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-amber-950">
-              Peta Storyboard Interaktif
+              Interactive Storyboard Map
             </h2>
             <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">
-              Pantau alur 5 bab pembelajaran atau klik bab mana saja untuk langsung berpindah adegan 3D.
+              Track all 5 Narrative Text chapters or click any chapter to jump straight into its 3D scene.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Peta Storyboard"
+            aria-label="Close Storyboard Map"
             className="w-10 h-10 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center font-extrabold transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
@@ -73,7 +73,7 @@ export function StoryboardModal({
                             : 'text-slate-500'
                       }`}
                     >
-                      {isDone ? '✓ Selesai' : isActive ? 'Aktif' : `Bab ${ch.id}`}
+                      {isDone ? '✓ Done' : isActive ? 'Active' : `Ch. ${ch.id}`}
                     </span>
                   </div>
                   <div className="font-display font-bold text-slate-900 text-sm leading-tight mb-1">
@@ -84,7 +84,7 @@ export function StoryboardModal({
                 </div>
 
                 <div className="mt-3 text-xs font-extrabold text-amber-800">
-                  Buka Adegan 3D →
+                  Open 3D Scene →
                 </div>
               </button>
             );
@@ -93,11 +93,11 @@ export function StoryboardModal({
 
         <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 text-xs sm:text-sm font-semibold text-sky-950 flex flex-wrap items-center justify-between gap-2">
           <span>
-            <strong>Mode Guru &amp; Siswa:</strong> Semua bab dapat dikunjungi kapan saja untuk
-            demonstrasi kelas atau mengulang materi.
+            <strong>Teacher &amp; Student Mode:</strong> Any chapter can be visited anytime for
+            classroom demonstration or grammar review.
           </span>
           <span className="font-extrabold text-sky-800 tabular-nums">
-            Selesai: {completedChapters.size} / 5 Bab
+            Completed: {completedChapters.size} / 5 Chapters
           </span>
         </div>
       </div>

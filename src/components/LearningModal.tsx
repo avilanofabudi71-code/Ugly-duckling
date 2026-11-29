@@ -9,13 +9,13 @@ interface LearningModalProps {
 }
 
 const TABS: { key: LearningTabKey; label: string }[] = [
-  { key: 'moral', label: 'Nilai Moral' },
-  { key: 'sains', label: 'Fakta Alam: Bebek vs Angsa' },
-  { key: 'narasi', label: 'Struktur Cerita (Narrative Text)' }
+  { key: 'structure', label: 'Generic Structure' },
+  { key: 'language', label: 'Language Features' },
+  { key: 'verbs', label: 'Past Verb Bank (V1 → V2)' }
 ];
 
 export function LearningModal({ open, onClose, onSpeakCard }: LearningModalProps) {
-  const [activeTab, setActiveTab] = useState<LearningTabKey>('moral');
+  const [activeTab, setActiveTab] = useState<LearningTabKey>('structure');
 
   if (!open) return null;
 
@@ -25,16 +25,16 @@ export function LearningModal({ open, onClose, onSpeakCard }: LearningModalProps
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-emerald-950">
-              Pojok Belajar Interaktif
+              English Narrative Text Study Corner
             </h2>
             <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">
-              Pelajari nilai karakter, sains alam, dan struktur teks narasi.
+              Master Narrative Text structure, grammar features, and Past Tense verbs.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Pojok Belajar"
+            aria-label="Close Study Corner"
             className="w-10 h-10 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center font-extrabold transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
@@ -85,9 +85,9 @@ export function LearningModal({ open, onClose, onSpeakCard }: LearningModalProps
               <button
                 type="button"
                 onClick={() => onSpeakCard(`${item.title}. ${item.text}`)}
-                aria-label={`Bacakan materi ${item.title}`}
+                aria-label={`Read aloud ${item.title}`}
                 className="shrink-0 w-9 h-9 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 flex items-center justify-center transition cursor-pointer"
-                title="Bacakan Materi"
+                title="Read Aloud"
               >
                 <Volume2 className="w-4 h-4" />
               </button>

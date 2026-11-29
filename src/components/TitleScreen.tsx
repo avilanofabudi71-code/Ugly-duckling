@@ -12,16 +12,18 @@ export function TitleScreen({ onStartGame, onOpenStoryboard, onOpenLearning }: T
     <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-sky-950/45 via-amber-950/20 to-emerald-950/60">
       <div className="story-panel max-w-2xl w-full rounded-3xl p-6 sm:p-8 text-center animate-pop">
         <p className="text-xs sm:text-sm font-extrabold tracking-wide text-amber-800 mb-2">
-          Game Edukasi 3D Interaktif · Bahasa Indonesia
+          Interactive 3D Educational Game · English Narrative Text
         </p>
 
         <h1 className="text-3xl sm:text-5xl font-bold text-amber-950 leading-tight mb-3 text-balance">
-          Petualangan Si Itik Buruk Rupa <span className="text-sky-600">3D</span>
+          The Ugly Duckling <span className="text-sky-600">3D</span>
         </h1>
 
         <p className="text-slate-700 text-sm sm:text-base font-semibold max-w-xl mx-auto mb-5 leading-relaxed">
-          Jelajahi dunia dongeng 3D lintas musim, pelajari nilai empati, anti-perundungan,
-          ketangguhan, dan fakta alam tentang bebek serta angsa.
+          Explore an interactive 3D storybook across the seasons to master{' '}
+          <strong>Narrative Text</strong> structure (Orientation, Complication, Resolution, Coda) and
+          key language features like <strong>Simple Past Tense</strong>,{' '}
+          <strong>Time Connectives</strong>, and <strong>Direct Speech</strong>.
         </p>
 
         {/* Clean unboxed chapter sequence overview */}
@@ -48,7 +50,7 @@ export function TitleScreen({ onStartGame, onOpenStoryboard, onOpenLearning }: T
             className="btn-story w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white text-lg font-bold tracking-wide inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Play className="w-5 h-5 fill-current" />
-            <span>Mulai Petualangan</span>
+            <span>Start Adventure</span>
           </button>
 
           <button
@@ -57,7 +59,7 @@ export function TitleScreen({ onStartGame, onOpenStoryboard, onOpenLearning }: T
             className="btn-story w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 text-white text-base font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Map className="w-4 h-4" />
-            <span>Peta Storyboard</span>
+            <span>Storyboard Map</span>
           </button>
 
           <button
@@ -66,13 +68,13 @@ export function TitleScreen({ onStartGame, onOpenStoryboard, onOpenLearning }: T
             className="btn-story w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 text-white text-base font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <BookOpen className="w-4 h-4" />
-            <span>Pojok Belajar</span>
+            <span>Grammar &amp; Notes</span>
           </button>
         </div>
 
         <p className="text-xs text-slate-500 font-semibold">
-          Kontrol: <strong>WASD / Panah</strong> bergerak · <strong>Spasi</strong> lompat/kwek ·{' '}
-          <strong>E</strong> interaksi · <strong>Geser Mouse</strong> putar kamera
+          Controls: <strong>WASD / Arrows</strong> move · <strong>Space</strong> jump/quack ·{' '}
+          <strong>E</strong> interact · <strong>Drag Mouse</strong> orbit camera
         </p>
       </div>
     </div>

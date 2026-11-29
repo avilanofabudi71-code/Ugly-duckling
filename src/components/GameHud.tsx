@@ -76,7 +76,7 @@ export function GameHud({
         <div className="story-panel rounded-2xl px-3.5 py-2.5 max-w-md flex-1 min-w-[240px]">
           <div className="flex items-center justify-between gap-2 mb-1.5 text-xs font-extrabold">
             <span className="text-amber-800 whitespace-nowrap">
-              Bab {currentChapter.id} / 5
+              Chapter {currentChapter.id} / 5
             </span>
             <span className="text-slate-500" aria-hidden="true">
               ·
@@ -104,12 +104,12 @@ export function GameHud({
         {/* Right: Stats & Utility Controls */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="story-panel rounded-2xl px-3.5 py-2 flex items-center gap-3 text-xs sm:text-sm font-extrabold text-slate-800 tabular-nums">
-            <div className="flex items-center gap-1" title="Skor Pengetahuan">
+            <div className="flex items-center gap-1" title="Narrative Score">
               <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
               <span>{score}</span>
             </div>
             <div className="w-px h-4 bg-slate-300" />
-            <div className="flex items-center gap-1" title="Meter Empati">
+            <div className="flex items-center gap-1" title="Empathy & Mastery">
               <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
               <span>{Math.min(100, empathy)}%</span>
             </div>
@@ -119,7 +119,7 @@ export function GameHud({
             type="button"
             onClick={onOpenStoryboard}
             className="btn-story px-3.5 py-2 rounded-xl bg-gradient-to-b from-sky-500 to-blue-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            title="Buka Peta Storyboard"
+            title="Open Storyboard Map"
           >
             <Map className="w-4 h-4" />
             <span className="hidden sm:inline">Storyboard</span>
@@ -129,30 +129,30 @@ export function GameHud({
             type="button"
             onClick={onOpenLearning}
             className="btn-story px-3.5 py-2 rounded-xl bg-gradient-to-b from-emerald-500 to-teal-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            title="Buka Pojok Belajar"
+            title="Open Grammar & Narrative Notes"
           >
             <BookOpen className="w-4 h-4" />
-            <span className="hidden sm:inline">Belajar</span>
+            <span className="hidden sm:inline">Grammar</span>
           </button>
 
           <button
             type="button"
             onClick={onToggleNarrator}
             className="btn-story px-3 py-2 rounded-xl bg-gradient-to-b from-violet-500 to-purple-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            title="Aktifkan/Matikan Narator Suara Indonesia"
+            title="Toggle English Voice Narrator"
           >
             <span>{narratorEnabled ? '🗣️' : '🤫'}</span>
             <span className="hidden md:inline">
-              {narratorEnabled ? 'Narator: ON' : 'Narator: OFF'}
+              {narratorEnabled ? 'Voice: ON' : 'Voice: OFF'}
             </span>
           </button>
 
           <button
             type="button"
             onClick={onToggleAudio}
-            aria-label={muted ? 'Aktifkan suara' : 'Bisukan suara'}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
             className="btn-story px-3 py-2 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center shrink-0 cursor-pointer"
-            title="Aktifkan/Matikan Efek Suara & Musik"
+            title="Toggle Music & Sound Effects"
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -193,12 +193,12 @@ export function GameHud({
             {zenMode ? (
               <>
                 <ChevronUp className="w-3.5 h-3.5" />
-                <span>Tampilkan Kontrol</span>
+                <span>Show Controls</span>
               </>
             ) : (
               <>
                 <ChevronDown className="w-3.5 h-3.5" />
-                <span>Sembunyikan Kontrol</span>
+                <span>Hide Controls</span>
               </>
             )}
           </button>
@@ -209,11 +209,11 @@ export function GameHud({
             {/* Left: Virtual D-Pad */}
             <div className="pointer-events-auto grid grid-cols-3 gap-1.5 p-2 rounded-2xl bg-slate-900/35">
               <div />
-              {dpadBtn('up', 'Maju', '▲')}
+              {dpadBtn('up', 'Move Forward', '▲')}
               <div />
-              {dpadBtn('left', 'Kiri', '◀')}
-              {dpadBtn('down', 'Mundur', '▼')}
-              {dpadBtn('right', 'Kanan', '▶')}
+              {dpadBtn('left', 'Move Left', '◀')}
+              {dpadBtn('down', 'Move Backward', '▼')}
+              {dpadBtn('right', 'Move Right', '▶')}
             </div>
 
             {/* Center: Story Subtitle Bar */}
@@ -224,9 +224,9 @@ export function GameHud({
               <button
                 type="button"
                 onClick={onSpeakSubtitle}
-                aria-label="Bacakan Narasi"
+                aria-label="Read narration aloud"
                 className="shrink-0 w-9 h-9 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 flex items-center justify-center transition cursor-pointer"
-                title="Bacakan Narasi"
+                title="Read Narration Aloud"
               >
                 <Volume2 className="w-4 h-4" />
               </button>
@@ -240,7 +240,7 @@ export function GameHud({
                 className="btn-story w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 font-bold flex flex-col items-center justify-center text-xs border-2 border-white/85 cursor-pointer"
               >
                 <span className="text-xl leading-none mb-0.5">🦆</span>
-                <span>Kwek!</span>
+                <span>Quack!</span>
               </button>
               <button
                 type="button"
@@ -248,7 +248,7 @@ export function GameHud({
                 className="btn-story w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 text-white font-bold flex flex-col items-center justify-center text-xs border-2 border-white/85 cursor-pointer"
               >
                 <Sparkles className="w-5 h-5 mb-0.5" />
-                <span>Aksi [E]</span>
+                <span>Action [E]</span>
               </button>
             </div>
           </div>

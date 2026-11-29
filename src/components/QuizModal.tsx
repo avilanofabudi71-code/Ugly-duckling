@@ -31,7 +31,7 @@ export function QuizModal({
   const [quizCorrect, setQuizCorrect] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [showResult, setShowResult] = useState(false);
-  const [studentName, setStudentName] = useState('Siswa Hebat');
+  const [studentName, setStudentName] = useState('Star Student');
   const badgeCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Reset quiz when opened
@@ -41,7 +41,7 @@ export function QuizModal({
       setQuizCorrect(0);
       setSelectedIdx(null);
       setShowResult(false);
-      onSpeak(`Pertanyaan 1. ${QUIZ_QUESTIONS[0].q}`);
+      onSpeak(`Question 1. ${QUIZ_QUESTIONS[0].q}`);
     }
   }, [open, onSpeak]);
 
@@ -51,7 +51,7 @@ export function QuizModal({
     const ctx = bCanvas.getContext('2d');
     if (!ctx) return;
 
-    const name = (studentName || 'Siswa Hebat').trim();
+    const name = (studentName || 'Star Student').trim();
     const starsCount = quizCorrect >= 4 ? 3 : quizCorrect >= 2 ? 2 : 1;
 
     const grad = ctx.createLinearGradient(0, 0, 640, 360);
@@ -69,19 +69,19 @@ export function QuizModal({
     ctx.strokeRect(24, 24, 592, 312);
 
     ctx.fillStyle = '#0284c7';
-    ctx.fillRect(140, 38, 360, 34);
+    ctx.fillRect(120, 38, 400, 34);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 15px Nunito, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('LENCANA PENYELESAIAN GAME EDUKASI 3D', 320, 60);
+    ctx.fillText('ENGLISH NARRATIVE TEXT COMPLETION BADGE', 320, 60);
 
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 27px Fredoka, sans-serif';
-    ctx.fillText('Petualangan Si Itik Buruk Rupa 3D', 320, 112);
+    ctx.fillText('The Ugly Duckling 3D Adventure', 320, 112);
 
     ctx.fillStyle = '#475569';
     ctx.font = '600 15px Nunito, sans-serif';
-    ctx.fillText('Diberikan dengan bangga kepada:', 320, 146);
+    ctx.fillText('Proudly awarded to:', 320, 146);
 
     ctx.fillStyle = '#0f766e';
     ctx.font = 'bold 34px Fredoka, sans-serif';
@@ -101,7 +101,7 @@ export function QuizModal({
     ctx.fillStyle = '#334155';
     ctx.font = 'bold 15px Nunito, sans-serif';
     ctx.fillText(
-      `Skor: ${score}   ·   Kuis Benar: ${quizCorrect}/5   ·   Empati: ${Math.min(100, empathy)}%`,
+      `Score: ${score}   ·   Quiz: ${quizCorrect}/5   ·   Mastery: ${Math.min(100, empathy)}%`,
       320,
       282
     );
@@ -109,7 +109,7 @@ export function QuizModal({
     ctx.fillStyle = '#64748b';
     ctx.font = '600 13px Nunito, sans-serif';
     ctx.fillText(
-      'Nilai Karakter: Menghargai Perbedaan · Empati · Ketangguhan · Percaya Diri',
+      'Skills: Orientation · Complication · Resolution · Past Tense · Direct Speech',
       320,
       315
     );
@@ -147,12 +147,12 @@ export function QuizModal({
       const nextIdx = quizIndex + 1;
       setQuizIndex(nextIdx);
       setSelectedIdx(null);
-      onSpeak(`Pertanyaan ${nextIdx + 1}. ${QUIZ_QUESTIONS[nextIdx].q}`);
+      onSpeak(`Question ${nextIdx + 1}. ${QUIZ_QUESTIONS[nextIdx].q}`);
     } else {
       setShowResult(true);
       onQuizComplete(quizCorrect);
       onSpeak(
-        `Selamat! Petualangan selesai. Kamu menjawab benar ${quizCorrect} dari 5 pertanyaan dengan skor total ${score}.`
+        `Congratulations! Adventure complete. You answered ${quizCorrect} out of 5 questions correctly with a total score of ${score}.`
       );
     }
   };
@@ -162,7 +162,7 @@ export function QuizModal({
     const bCanvas = badgeCanvasRef.current;
     if (!bCanvas) return;
     const link = document.createElement('a');
-    link.download = 'Lencana_Petualangan_Si_Itik_3D.png';
+    link.download = 'The_Ugly_Duckling_Narrative_Badge.png';
     link.href = bCanvas.toDataURL('image/png');
     link.click();
   };
@@ -179,13 +179,13 @@ export function QuizModal({
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
               <span className="text-xs font-extrabold text-purple-800 tabular-nums">
-                Kuis &amp; Refleksi · Pertanyaan {quizIndex + 1} / {QUIZ_QUESTIONS.length}
+                Narrative Text Quiz · Question {quizIndex + 1} / {QUIZ_QUESTIONS.length}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onSpeak(currentQuestion.q)}
-                  aria-label="Bacakan Pertanyaan"
+                  aria-label="Read question aloud"
                   className="w-9 h-9 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 flex items-center justify-center cursor-pointer"
                 >
                   <Volume2 className="w-4 h-4" />
@@ -193,7 +193,7 @@ export function QuizModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Tutup Kuis"
+                  aria-label="Close Quiz"
                   className="w-9 h-9 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center font-bold cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -244,7 +244,7 @@ export function QuizModal({
                     : 'bg-amber-50 border-amber-300 text-amber-950'
                 }`}
               >
-                {isCorrect ? `✅ ${currentQuestion.explain}` : `💡 Belum tepat. ${currentQuestion.explain}`}
+                {isCorrect ? `✅ ${currentQuestion.explain}` : `💡 Not quite. ${currentQuestion.explain}`}
               </div>
             )}
 
@@ -256,41 +256,41 @@ export function QuizModal({
                   className="btn-story px-6 py-2.5 rounded-2xl bg-gradient-to-b from-purple-500 to-indigo-600 text-white font-bold cursor-pointer"
                 >
                   {quizIndex < QUIZ_QUESTIONS.length - 1
-                    ? 'Pertanyaan Berikutnya →'
-                    : 'Lihat Hasil & Lencana 🏆'}
+                    ? 'Next Question →'
+                    : 'View Results & Badge 🏆'}
                 </button>
               </div>
             )}
           </div>
         ) : (
           <div className="text-center">
-            <p className="text-xs font-extrabold text-amber-800 mb-1">Petualangan Selesai</p>
+            <p className="text-xs font-extrabold text-amber-800 mb-1">Adventure Complete</p>
             <h2 className="text-2xl sm:text-3xl font-bold text-amber-950 mb-1">
-              Selamat, Sahabat Angsa Putih!
+              Well Done, White Swan Scholar!
             </h2>
             <p className="text-sm font-semibold text-slate-600 mb-4">
               {starsCount === 3
-                ? 'Luar biasa! Kamu menguasai seluruh cerita, nilai empati, dan fakta alam!'
-                : 'Bagus sekali! Kamu telah menyelesaikan petualangan dengan penuh semangat!'}
+                ? 'Outstanding! You mastered Narrative Text structure, Past Tense, and story values!'
+                : 'Great effort! You completed the English Narrative Text adventure!'}
             </p>
 
-            <div className="text-4xl sm:text-5xl mb-3 tracking-widest" aria-label={`${starsCount} dari 3 bintang`}>
+            <div className="text-4xl sm:text-5xl mb-3 tracking-widest" aria-label={`${starsCount} out of 3 stars`}>
               {'⭐'.repeat(starsCount) + '☆'.repeat(3 - starsCount)}
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto mb-5 tabular-nums">
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-2.5">
-                <div className="text-xs font-bold text-amber-800">Skor Total</div>
+                <div className="text-xs font-bold text-amber-800">Total Score</div>
                 <div className="text-xl font-extrabold text-amber-950">{score}</div>
               </div>
               <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5">
-                <div className="text-xs font-bold text-emerald-800">Benar Kuis</div>
+                <div className="text-xs font-bold text-emerald-800">Quiz Correct</div>
                 <div className="text-xl font-extrabold text-emerald-950">
                   {quizCorrect}/{QUIZ_QUESTIONS.length}
                 </div>
               </div>
               <div className="rounded-2xl bg-rose-50 border border-rose-200 p-2.5">
-                <div className="text-xs font-bold text-rose-800">Empati</div>
+                <div className="text-xs font-bold text-rose-800">Mastery</div>
                 <div className="text-xl font-extrabold text-rose-950">
                   {Math.min(100, empathy)}%
                 </div>
@@ -302,7 +302,7 @@ export function QuizModal({
                 htmlFor="student-name-input"
                 className="block text-xs font-bold text-slate-600 mb-1"
               >
-                Tulis Namamu untuk Lencana Penyelesaian:
+                Enter Your Name for the Completion Badge:
               </label>
               <input
                 id="student-name-input"
@@ -330,7 +330,7 @@ export function QuizModal({
                 className="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Unduh Lencana (PNG)</span>
+                <span>Download Badge (PNG)</span>
               </button>
               <button
                 type="button"
@@ -338,7 +338,7 @@ export function QuizModal({
                 className="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
-                <span>Cetak Sertifikat</span>
+                <span>Print Certificate</span>
               </button>
               <button
                 type="button"
@@ -346,7 +346,7 @@ export function QuizModal({
                 className="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Main Lagi</span>
+                <span>Play Again</span>
               </button>
             </div>
           </div>

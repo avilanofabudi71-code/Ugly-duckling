@@ -7,7 +7,8 @@ import {
   ChapterId,
   InteractTarget,
   KNOWLEDGE_STARS_DATA,
-  StoryModalData
+  StoryModalData,
+  WINTER_CLUES_DATA
 } from '../data/gameData';
 import {
   BeaconRig,
@@ -58,7 +59,6 @@ interface CollectibleItem {
   index: number;
 }
 
-// Pre-allocated vectors for zero-GC animation loop
 const _tempColor = new THREE.Color();
 
 export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks }: Props) {
@@ -85,7 +85,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     const container = mountRef.current;
     if (!container) return;
 
-    // Detect software WebGL (SwiftShader, llvmpipe, WARP) for rendering-cost pacing
     const isSoftwareGl = (() => {
       try {
         const probeCanvas = document.createElement('canvas');
@@ -135,7 +134,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     scene.background = new THREE.Color(0x8fd3fe);
     scene.fog = new THREE.FogExp2(0x8fd3fe, 0.011);
 
-    // Mandatory studio environment reflections for PBR materials
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
@@ -144,7 +142,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 220);
     camera.position.set(0, 8, 16);
 
-    // Three-point outdoor daylight rig: warm sun + cool hemisphere fill
     const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x4d7c0f, 0.85);
     hemiLight.position.set(0, 40, 0);
     scene.add(hemiLight);
@@ -165,19 +162,15 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     dirLight.shadow.normalBias = 0.02;
     scene.add(dirLight);
 
-    // Rim fill from opposite angle
     const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.35);
     rimLight.position.set(-16, 14, -18);
     scene.add(rimLight);
 
-    // Warm shelter point light (Chapter 3)
     const shelterLight = new THREE.PointLight(0xff9d3b, 0, 14, 2);
     shelterLight.position.set(-16, 2.5, -14);
     scene.add(shelterLight);
 
-    // =========================================================================
-    // WORLD TERRAIN & NATURAL PERIMETER (no floating box edges)
-    // =========================================================================
+    // Terrain & Pond
     const groundMat = new THREE.MeshStandardMaterial({
       color: 0x6abf69,
       roughness: 0.92,
@@ -218,7 +211,7 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     waterMesh.receiveShadow = true;
     scene.add(waterMesh);
 
-    // Shore stones using InstancedMesh (>20 stones)
+    // Instanced Shore Rocks
     const rockGeo = new THREE.DodecahedronGeometry(0.55, 0);
     const rockMat = new THREE.MeshStandardMaterial({
       color: 0x94a3b8,
@@ -245,7 +238,7 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     rockInst.computeBoundingSphere();
     scene.add(rockInst);
 
-    // Lily pads & lotus flowers
+    // Lily Pads
     const lilyPads: { mesh: THREE.Group; phase: number }[] = [];
     const lilyMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.68 });
     const lotusMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.48 });
@@ -278,7 +271,7 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       lilyPads.push({ mesh: group, phase: idx * 0.9 });
     });
 
-    // Reeds around pond
+    // Reeds
     const reedStemMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.85 });
     const reedTopMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
     for (let i = 0; i < 28; i++) {
@@ -297,7 +290,7 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       scene.add(reedGroup);
     }
 
-    // Stylized Trees (natural grove perimeter beyond playable zone)
+    // Stylized Trees
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.92 });
     const foliageMat = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.8, flatShading: true });
     const blossomMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.72, flatShading: true });
@@ -439,9 +432,7 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     nestGroup.position.set(0, 0, 14.5);
     scene.add(nestGroup);
 
-    // =========================================================================
-    // CHARACTERS & NPCS
-    // =========================================================================
+    // Characters & NPCs
     const shadowTex = createContactShadowTexture();
 
     const playerGroup = new THREE.Group();
@@ -497,9 +488,7 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     oldSwan.visible = false;
     scene.add(oldSwan);
 
-    // =========================================================================
-    // PARTICLES & OBJECTIVE BEACONS
-    // =========================================================================
+    // Particles & Beacons
     const PARTICLE_COUNT = 260;
     const particleGeo = new THREE.BufferGeometry();
     const particlePos = new Float32Array(PARTICLE_COUNT * 3);
@@ -627,9 +616,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       });
     }
 
-    // =========================================================================
-    // MUTABLE SIMULATION STATE (isolated from React re-renders)
-    // =========================================================================
     const sim = {
       chapter: 1 as ChapterId,
       isSwan: false,
@@ -759,8 +745,8 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
           mainBeacon.position.set(0, 0, 14.5);
           callbacksRef.current.onChapterChanged(
             1,
-            'Dekati sarang bercahaya & tekan E untuk menetaskan telur!',
-            'Musim semi tiba di tepi kolam! Dekati sarang Ibu Bebek untuk memulai cerita.'
+            'Walk to the glowing nest & press E to begin the Orientation!',
+            'Once upon a time, in spring, a mother duck sat on her nest beside a peaceful pond.'
           );
         } else if (sim.ch1StarsCollected < 3) {
           eggs.forEach((e) => {
@@ -770,20 +756,20 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
           mainBeacon.visible = false;
           callbacksRef.current.onChapterChanged(
             1,
-            `Berenang & kumpulkan Bintang Pengetahuan (${sim.ch1StarsCollected}/3)`,
-            'Ayo berenang ke kolam dan kumpulkan 3 Bintang Pengetahuan!'
+            `Swim & collect Narrative Stars (${sim.ch1StarsCollected}/3)`,
+            'Swim across the pond and collect 3 Narrative Stars to learn Orientation and Past Tense!'
           );
         } else {
           mainBeacon.visible = false;
           callbacksRef.current.onChapterChanged(
             1,
-            'Bab 1 Selesai! Lanjut ke Bab 2 melalui Peta Storyboard.',
-            'Hebat! Kamu telah menyelesaikan Bab 1.'
+            'Chapter 1 Complete! Open the Storyboard Map to visit Chapter 2.',
+            'Well done! You completed the Orientation stage.'
           );
         }
         if (showIntro) {
           narrator.speak(
-            'Bab satu: Penetasan di Tepi Kolam. Dekati sarang bercahaya dan tekan tombol Aksi untuk menetaskan telur.'
+            'Chapter one: Orientation by the Spring Pond. Walk to the glowing nest and press Action to hatch the eggs.'
           );
         }
       } else if (chNum === 2) {
@@ -794,12 +780,12 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         mainBeacon.position.set(15.2, 0, -9.0);
         callbacksRef.current.onChapterChanged(
           2,
-          'Temui hewan peternakan di dekat pagar kayu & tekan E.',
-          'Si Itik berjalan ke peternakan. Namun, Ayam Jago dan Angsa Peternakan tampak menatapnya heran...'
+          'Meet the farmyard animals near the wooden fence & press E.',
+          'The Complication begins: the rooster and goose stared at the grey duckling by the fence.'
         );
         if (showIntro) {
           narrator.speak(
-            'Bab dua: Ujian di Peternakan. Temui Ayam Jago di dekat pagar kayu untuk belajar tentang empati dan anti perundungan.'
+            'Chapter two: Complication at the Farmyard. Approach the rooster near the wooden fence to practice Direct Speech and Saying Verbs.'
           );
         }
       } else if (chNum === 3) {
@@ -811,21 +797,21 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
           mainBeacon.visible = false;
           callbacksRef.current.onChapterChanged(
             3,
-            `Kumpulkan ranting & beri hangat di salju (${sim.ch3ItemsCollected}/3)`,
-            'Musim dingin yang membeku telah tiba! Kumpulkan 3 ranting beri hangat sebelum menuju pondok.'
+            `Collect winter language clues in the snow (${sim.ch3ItemsCollected}/3)`,
+            'An icy winter wind blew across the meadow! Gather 3 language clues before finding shelter.'
           );
         } else {
           mainBeacon.visible = true;
           mainBeacon.position.set(-14.5, 0, -12.5);
           callbacksRef.current.onChapterChanged(
             3,
-            'Menuju Pondok Hangat bercahaya & tekan E!',
-            'Semua ranting terkumpul! Cepat menuju pondok kayu hangat yang bercahaya.'
+            'Head to the glowing Warm Cabin & press E!',
+            'Finally, all winter clues were gathered! Hurry toward the warm wooden cabin.'
           );
         }
         if (showIntro) {
           narrator.speak(
-            'Bab tiga: Bertahan di Musim Dingin. Kumpulkan tiga ranting beri hangat di salju lalu capai pondok hangat.'
+            'Chapter three: Rising Action in Winter. Collect three language clues in the snow, then find the warm wooden cabin.'
           );
         }
       } else if (chNum === 4) {
@@ -837,20 +823,20 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
           mainBeacon.position.set(0, 0, 0);
           callbacksRef.current.onChapterChanged(
             4,
-            'Berenang ke tengah danau bercahaya untuk melihat bayanganmu!',
-            'Musim semi kembali mekar! Berenanglah ke titik cermin air berkilau di tengah danau.'
+            'Swim to the glowing lake center to see your reflection!',
+            'Spring returned at last! Swim to the shimmering water mirror in the center of the lake.'
           );
           if (showIntro) {
             narrator.speak(
-              'Bab empat: Keajaiban Musim Semi. Berenanglah ke tengah danau bercahaya untuk melihat bayanganmu di air.'
+              'Chapter four: Resolution and the Spring Miracle. Swim to the glowing center of the lake to discover your true reflection.'
             );
           }
         } else {
           mainBeacon.position.set(-5.5, 0, -4.5);
           callbacksRef.current.onChapterChanged(
             4,
-            'Temui Angsa Tua Bijaksana & tekan E untuk lanjut ke Kuis!',
-            'Kamu telah berubah menjadi Angsa Putih yang anggun! Temui Angsa Tua Bijaksana.'
+            'Meet the Wise Old Swan & press E for the Narrative Quiz!',
+            'You became a graceful White Swan! Swim over to greet the Wise Old Swan.'
           );
         }
       } else if (chNum === 5) {
@@ -859,14 +845,13 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         mainBeacon.visible = false;
         callbacksRef.current.onChapterChanged(
           5,
-          `Selesaikan ${CHAPTERS[4].title} (5 Pertanyaan)`,
-          'Saatnya menguji pemahamanmu tentang kisah, empati, dan fakta alam bebek serta angsa!'
+          `Complete the ${CHAPTERS[4].title} (5 Questions)`,
+          'Test your mastery of Narrative Text structure, Simple Past Tense, Time Connectives, and Direct Speech!'
         );
         callbacksRef.current.onOpenQuiz();
       }
     }
 
-    // Story Interactions
     function triggerHatchEggs() {
       sound.playEggCrack();
       sim.ch1EggsHatched = true;
@@ -882,18 +867,18 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
 
       callbacksRef.current.onOpenStoryModal({
         icon: '🐣',
-        tag: 'Bab 1 · Penetasan',
-        title: 'Telur-Telur Menetas!',
-        body: 'Tiga anak bebek kuning yang mungil menetas lebih dulu. Lalu, telur terbesar retak dan keluarlah Si Itik Kelabu yang lebih besar! Ibu Bebek tersenyum hangat: "Walau bulumu kelabu, kamu tetap anak yang istimewa."',
-        lesson: 'Menghargai Perbedaan: Setiap makhluk hidup lahir dengan keunikan masing-masing.',
+        tag: 'Chapter 1 · Orientation & Past Tense',
+        title: 'The Eggs Hatched!',
+        body: 'Three fluffy yellow ducklings hatched first. Soon after, the largest egg cracked open and a big grey duckling stepped out! Mother Duck smiled warmly and said, "You looked different, yet you swam so well!"',
+        lesson: 'Notice the Simple Past Tense verbs: hatched, cracked, stepped, smiled, said, looked, swam.',
         actions: [
           {
-            label: 'Ayo Berenang & Kumpulkan 3 Bintang Pengetahuan!',
+            label: 'Swim & Collect 3 Narrative Knowledge Stars!',
             variant: 'amber',
             onClick: () => {
               callbacksRef.current.onHudUpdate(
-                'Berenang di kolam & kumpulkan Bintang Pengetahuan (0/3)',
-                'Arahkan Si Itik ke dalam kolam untuk mengambil 3 Bintang Pengetahuan bercahaya!'
+                'Swim in the pond & collect Narrative Stars (0/3)',
+                'Guide the grey duckling into the pond to collect 3 glowing Narrative Stars!'
               );
             }
           }
@@ -904,15 +889,15 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     function triggerFarmDialogueStep2(wasEmpathetic: boolean) {
       callbacksRef.current.onOpenStoryModal({
         icon: '🤝',
-        tag: 'Bab 2 · Refleksi Anti-Perundungan (2/2)',
-        title: wasEmpathetic ? 'Respon Penuh Percaya Diri!' : 'Mari Berpikir Sejenak...',
+        tag: 'Chapter 2 · Direct Speech & Saying Verbs (2/2)',
+        title: wasEmpathetic ? 'Calm & Respectful Direct Speech!' : 'Let Us Check the Dialogue...',
         body: wasEmpathetic
-          ? 'Luar biasa! Membalas ejekan dengan kata-kata tenang dan tegas menunjukkan keberanian tanpa menyakiti orang lain. Meski hewan peternakan belum mengerti, Si Itik memilih pergi mencari tempat yang lebih ramah.'
-          : 'Membalas ejekan dengan amarah justru membuat pertengkaran makin besar. Ingat ya, kita bisa menolak perundungan dengan tegas namun tetap sopan, lalu mencari teman yang saling menghargai.',
-        lesson: 'Anti-Perundungan & Empati: Tolak ejekan dengan tenang, jangan ikut merundung, dan jaga perasaan sesama.',
+          ? 'Awesome! Look at that sentence: The duckling replied calmly, "Being different is nothing to be ashamed of." It uses quotation marks ("...") and the past-tense saying verb "replied" while standing up politely against teasing.'
+          : 'Shouting back creates more conflict. In Narrative Text, calm Direct Speech like "The duckling replied gently..." uses proper quotation marks and models respectful communication.',
+        lesson: 'Direct Speech Rule: Subject + Saying Verb (said / replied / asked) + comma + "spoken words".',
         actions: [
           {
-            label: 'Lanjut ke Bab 3: Bertahan di Musim Dingin',
+            label: 'Continue to Chapter 3: Time Connectives in Winter',
             variant: 'sky',
             onClick: () => {
               sim.ch2DialogDone = true;
@@ -928,12 +913,12 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       sound.playQuack(false);
       callbacksRef.current.onOpenStoryModal({
         icon: '🐓',
-        tag: 'Bab 2 · Dialog Interaktif (1/2)',
-        title: 'Ejekan di Peternakan',
-        body: 'Ayam Jago berkokok keras: "Haha! Lihat itik abu-abu aneh itu! Lehernya panjang dan bulunya tidak kuning seperti bebek lain. Pergi sana!" Bagaimana respon terbaik Si Itik?',
+        tag: 'Chapter 2 · Complication & Direct Speech (1/2)',
+        title: 'Teasing at the Farmyard',
+        body: 'The rooster squawked loudly, "Haha! Look at that strange grey duckling! Why is his neck so long?" Which Direct Speech response in Simple Past Tense is best?',
         actions: [
           {
-            label: 'A. Menjawab dengan tenang: "Berbeda itu tidak salah. Semua makhluk punya keunikan."',
+            label: 'A. The duckling replied calmly, "Being different is nothing to be ashamed of."',
             variant: 'emerald',
             onClick: () => {
               sound.playChime();
@@ -942,7 +927,7 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
             }
           },
           {
-            label: 'B. Membalas mengejek Ayam Jago agar ia merasa kesal juga.',
+            label: 'B. The duckling shouted angrily, "You are the ugly one here!"',
             variant: 'amber',
             onClick: () => {
               sound.playQuizTone(false);
@@ -962,13 +947,13 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
 
       callbacksRef.current.onOpenStoryModal({
         icon: '🏡',
-        tag: 'Bab 3 · Ketangguhan',
-        title: 'Berhasil Melewati Musim Dingin!',
-        body: 'Dengan ranting dan buah beri hangat yang kamu kumpulkan, Si Itik akhirnya tiba di pondok kayu yang hangat. Meski badai salju terasa berat, ia tidak pernah menyerah hingga fajar musim semi datang.',
-        lesson: 'Ketangguhan (Resilience): Kesabaran dan usaha pantang menyerah akan membawamu melewati masa-masa sulit.',
+        tag: 'Chapter 3 · Rising Action & Time Connectives',
+        title: 'Safe Inside the Warm Cabin!',
+        body: 'One icy evening, the wind blew fiercely. Soon after, the duckling found three language clues and finally reached a warm wooden cabin. He waited bravely until the harsh winter passed.',
+        lesson: 'Time Connectives ("One icy evening", "Soon after", "Finally") connect past events smoothly in a Narrative Text.',
         actions: [
           {
-            label: 'Lanjut ke Bab 4: Keajaiban Musim Semi',
+            label: 'Continue to Chapter 4: Resolution in Spring',
             variant: 'pink',
             onClick: () => loadChapter(4, true)
           }
@@ -982,8 +967,8 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       sim.transformTimer = 0;
       sound.playTransformFanfare();
       magicParticles.visible = true;
-      callbacksRef.current.onShowToast('✨ Keajaiban Musim Semi! Si Itik sedang bertransformasi...');
-      narrator.speak('Lihatlah bayangan di air danau! Bulu kelabu itu berubah menjadi sayap putih berkilau!');
+      callbacksRef.current.onShowToast('✨ Spring Resolution! Watch the magical transformation...');
+      narrator.speak('Look at the reflection in the water! The grey duckling grew and became a graceful white swan!');
     }
 
     function finishSwanTransformation() {
@@ -996,18 +981,18 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
 
       callbacksRef.current.onOpenStoryModal({
         icon: '🦢',
-        tag: 'Bab 4 · Transformasi Ajaib',
-        title: 'Ternyata Aku Seekor Angsa Putih!',
-        body: 'Di permukaan danau yang bening, Si Itik melihat sosok Angsa Putih berleher panjang yang sangat anggun! Ia bukan "itik buruk rupa", melainkan anak angsa yang baru saja mekar dewasa.',
-        lesson: 'Percaya Diri: Jangan pernah meremehkan dirimu sendiri. Setiap anak memiliki waktu bersinarnya masing-masing.',
+        tag: 'Chapter 4 · Resolution',
+        title: 'I Became a Graceful White Swan!',
+        body: 'When spring arrived, the duckling glided across the clear lake, looked down into the water, and saw a magnificent reflection. He realized he was never an ugly duckling—he had grown into a White Swan!',
+        lesson: 'Resolution resolves the story conflict using past-tense verbs: arrived, glided, looked, saw, realized, grew.',
         actions: [
           {
-            label: 'Temui Angsa Tua Bijaksana di Danau',
+            label: 'Swim to Greet the Wise Old Swan',
             variant: 'amber',
             onClick: () => {
               callbacksRef.current.onHudUpdate(
-                'Berenang menemui Angsa Tua Bijaksana & tekan E!',
-                'Angsa Tua Bijaksana melambaikan sayap menyambutmu di danau!'
+                'Swim to the Wise Old Swan & press E!',
+                'The Wise Old Swan waved his wings warmly across the lake.'
               );
             }
           }
@@ -1023,13 +1008,13 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
 
       callbacksRef.current.onOpenStoryModal({
         icon: '👑',
-        tag: 'Bab 4 · Sambutan Kawanan Angsa',
-        title: 'Selamat Datang di Rumahmu, Angsa Muda!',
-        body: 'Angsa Tua Bijaksana berkata: "Kebaikan hatimu saat menghadapi ejekan dan ketangguhanmu di musim dingin membuatmu jauh lebih indah daripada sekadar bulu putihmu. Sekarang, mari uji pengetahuanmu di Bab 5!"',
-        lesson: 'Keindahan sejati terpancar dari hati yang rendah hati, ramah, dan penuh empati.',
+        tag: 'Chapter 4 · Coda (Moral Lesson)',
+        title: 'Welcome Home, Young Swan!',
+        body: 'The Wise Old Swan smiled and said, "Your kindness during the teasing and your courage through winter proved your true beauty." This closing wisdom is the Coda of our Narrative Text. Now let us test your English skills!',
+        lesson: 'Coda / Moral Value: True beauty shines from patience, empathy, and believing in who you are.',
         actions: [
           {
-            label: 'Mulai Bab 5: Kuis & Lencana Penyelesaian',
+            label: 'Start Chapter 5: English Narrative Text Quiz',
             variant: 'purple',
             onClick: () => loadChapter(5, false)
           }
@@ -1084,9 +1069,7 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       resetAll
     });
 
-    // =========================================================================
-    // INPUT LISTENERS (Keyboard, Mouse Orbit, Touch Orbit)
-    // =========================================================================
+    // Input Listeners
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       const k = e.key.toLowerCase();
@@ -1176,9 +1159,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
     canvas.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('resize', onResize);
 
-    // =========================================================================
-    // PROXIMITY CHECKS & 60FPS ANIMATION LOOP
-    // =========================================================================
     function checkProximityObjectives() {
       if (!startedRef.current || modalOpenRef.current || sim.transforming) {
         if (sim.lastPromptText !== null) {
@@ -1196,27 +1176,27 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       if (sim.chapter === 1 && !sim.ch1EggsHatched) {
         if (Math.hypot(px, pz - 14.5) < 3.6) {
           target = 'nest';
-          promptMsg = '🥚 Tekan [E] atau Klik untuk Menetaskan Telur!';
+          promptMsg = '🥚 Press [E] or Click to Hatch the Eggs!';
         }
       } else if (sim.chapter === 2 && !sim.ch2DialogDone) {
         if (Math.hypot(px - 15.2, pz - -9.0) < 4.5) {
           target = 'farm';
-          promptMsg = '🐓 Tekan [E] atau Klik untuk Bicara dengan Hewan Peternakan!';
+          promptMsg = '🐓 Press [E] or Click to Talk to the Farmyard Animals!';
         }
       } else if (sim.chapter === 3 && sim.ch3ItemsCollected >= 3 && !sim.ch3ShelterReached) {
         if (Math.hypot(px - -14.5, pz - -12.5) < 4.5) {
           target = 'shelter';
-          promptMsg = '🏡 Tekan [E] atau Klik untuk Masuk Pondok Hangat!';
+          promptMsg = '🏡 Press [E] or Click to Enter the Warm Cabin!';
         }
       } else if (sim.chapter === 4 && !sim.ch4Transformed) {
         if (Math.hypot(px, pz) < 3.4) {
           target = 'reflect';
-          promptMsg = '✨ Tekan [E] atau Klik untuk Melihat Bayangan di Air!';
+          promptMsg = '✨ Press [E] or Click to See Your Reflection!';
         }
       } else if (sim.chapter === 4 && sim.ch4Transformed && !sim.ch4OldSwanMet) {
         if (Math.hypot(px - -5.5, pz - -4.5) < 4.2) {
           target = 'oldSwan';
-          promptMsg = '🦢 Tekan [E] atau Klik untuk Menyapa Angsa Tua Bijaksana!';
+          promptMsg = '🦢 Press [E] or Click to Greet the Wise Old Swan!';
         }
       }
 
@@ -1226,7 +1206,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         callbacksRef.current.onInteractPromptChange(promptMsg);
       }
 
-      // Collectibles
       activeCollectibles.forEach((item) => {
         if (item.collected) return;
         const dist = Math.hypot(px - item.mesh.position.x, pz - item.mesh.position.z);
@@ -1244,19 +1223,19 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
 
             callbacksRef.current.onOpenStoryModal({
               icon: '⭐',
-              tag: `Bintang Pengetahuan ${sim.ch1StarsCollected}/3`,
+              tag: `Narrative Star ${sim.ch1StarsCollected}/3`,
               title: info.title,
               body: info.text,
               lesson: info.lesson,
               actions: [
                 {
-                  label: isDone ? 'Lanjut ke Bab 2: Ujian di Peternakan' : 'Lanjutkan Berenang',
+                  label: isDone ? 'Continue to Chapter 2: Complication' : 'Keep Swimming',
                   variant: isDone ? 'emerald' : 'amber',
                   onClick: () => {
                     if (isDone) loadChapter(2, true);
                     else {
                       callbacksRef.current.onHudUpdate(
-                        `Berenang & kumpulkan Bintang Pengetahuan (${sim.ch1StarsCollected}/3)`
+                        `Swim & collect Narrative Stars (${sim.ch1StarsCollected}/3)`
                       );
                     }
                   }
@@ -1265,28 +1244,43 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
             });
           } else if (item.type === 'winter') {
             sim.ch3ItemsCollected++;
-            callbacksRef.current.onShowToast(`🔥 Ranting & Beri Hangat terkumpul (${sim.ch3ItemsCollected}/3)!`);
-            if (sim.ch3ItemsCollected >= 3) {
-              mainBeacon.visible = true;
-              mainBeacon.position.set(-14.5, 0, -12.5);
-              callbacksRef.current.onHudUpdate(
-                'Menuju Pondok Hangat bercahaya & tekan E!',
-                'Semua ranting terkumpul! Cepat menuju pondok kayu hangat di sisi kiri danau.'
-              );
-              narrator.speak(
-                'Hebat! Semua ranting hangat telah terkumpul. Sekarang bergegaslah menuju pondok kayu bercahaya.'
-              );
-            } else {
-              callbacksRef.current.onHudUpdate(
-                `Kumpulkan ranting & beri hangat di salju (${sim.ch3ItemsCollected}/3)`
-              );
-            }
+            const clue = WINTER_CLUES_DATA[item.index];
+            const allCollected = sim.ch3ItemsCollected >= 3;
+
+            callbacksRef.current.onOpenStoryModal({
+              icon: '🔥',
+              tag: `Winter Language Clue ${sim.ch3ItemsCollected}/3`,
+              title: clue.title,
+              body: clue.text,
+              actions: [
+                {
+                  label: allCollected ? 'Hurry to the Warm Cabin!' : 'Keep Exploring the Snow',
+                  variant: allCollected ? 'sky' : 'amber',
+                  onClick: () => {
+                    if (allCollected) {
+                      mainBeacon.visible = true;
+                      mainBeacon.position.set(-14.5, 0, -12.5);
+                      callbacksRef.current.onHudUpdate(
+                        'Head to the glowing Warm Cabin & press E!',
+                        'Finally, all 3 winter clues were collected! Hurry toward the warm wooden cabin.'
+                      );
+                      narrator.speak(
+                        'Great job! All three language clues are collected. Now hurry toward the glowing warm cabin.'
+                      );
+                    } else {
+                      callbacksRef.current.onHudUpdate(
+                        `Collect winter language clues in the snow (${sim.ch3ItemsCollected}/3)`
+                      );
+                    }
+                  }
+                }
+              ]
+            });
           }
         }
       });
     }
 
-    // Initialize season visuals and pre-warm shaders
     applySeasonVisuals(1);
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -1319,7 +1313,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.getElapsedTime();
 
-      // 1. Player Movement
       let moving = false;
       if (startedRef.current && !modalOpenRef.current && !sim.transforming) {
         const moveSpeed = sim.isSwan ? 8.2 : 6.8;
@@ -1358,7 +1351,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         }
       }
 
-      // Jump & Swimming State
       const distCenter = Math.hypot(playerGroup.position.x, playerGroup.position.z);
       const inWater = distCenter < POND_RADIUS;
 
@@ -1401,7 +1393,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         rippleRing.visible = false;
       }
 
-      // 2. Magical Transformation Animation (Chapter 4)
       if (sim.transforming) {
         sim.transformTimer += dt;
         playerGroup.rotation.y += dt * 7.5;
@@ -1423,7 +1414,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         }
       }
 
-      // 3. World Props & NPCs
       waterMesh.position.y = -0.05 + Math.sin(t * 2.0) * 0.025;
       lilyPads.forEach((lp) => {
         lp.mesh.position.y = Math.sin(t * 2.2 + lp.phase) * 0.035;
@@ -1468,7 +1458,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       }
       particleGeo.attributes.position.needsUpdate = true;
 
-      // 4. Smooth Camera Damping
       if (!startedRef.current) {
         const scenicAngle = t * 0.18;
         camera.position.set(Math.sin(scenicAngle) * 19, 9.5, Math.cos(scenicAngle) * 19);
@@ -1486,7 +1475,6 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
         camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.1, playerGroup.position.z);
       }
 
-      // 5. Proximity Triggers
       checkProximityObjectives();
 
       renderer.render(scene, camera);
@@ -1538,9 +1526,9 @@ export function StorybookCanvas({ started, modalOpen, sound, narrator, callbacks
       {contextLost && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-sky-900/80 text-white p-6 text-center">
           <div className="story-panel text-slate-800 rounded-3xl p-6 max-w-md">
-            <h2 className="text-xl font-bold mb-2">Grafis 3D Sedang Memuat Ulang</h2>
+            <h2 className="text-xl font-bold mb-2">Reloading 3D Graphics</h2>
             <p className="text-sm font-semibold text-slate-600">
-              Konteks WebGL sedang dipulihkan secara otomatis. Silakan tunggu sejenak.
+              WebGL graphics context is restoring automatically. Please wait a moment.
             </p>
           </div>
         </div>
