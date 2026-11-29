@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Authorized teacher administrator account able to view, manage, and export all student activity results.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google email address of the admin."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin record was created."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "QuestionAnswerRecord": {
+      "title": "Question Answer Record",
+      "description": "Per-question student answer and correctness evaluation for Chapter 5 Narrative Text Quiz.",
+      "type": "object",
+      "properties": {
+        "questionNumber": {
+          "type": "integer",
+          "description": "Quiz question number (1-5)."
+        },
+        "selectedLetter": {
+          "type": "string",
+          "description": "Option letter chosen by the student (A-D)."
+        },
+        "selectedText": {
+          "type": "string",
+          "description": "Text of the chosen option."
+        },
+        "isCorrect": {
+          "type": "boolean",
+          "description": "Whether the student answered correctly."
+        }
+      },
+      "required": ["questionNumber", "selectedLetter", "selectedText", "isCorrect"]
+    },
+    "StudentResult": {
+      "title": "Student Activity & Quiz Result",
+      "description": "Recorded student identity, chapter activity scores, mastery percentage, and per-question quiz results.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the submitting student."
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google email of the submitting student."
+        },
+        "name": {
+          "type": "string",
+          "description": "Student full name entered on the identity form."
+        },
+        "className": {
+          "type": "string",
+          "description": "Student class entered on the identity form (e.g., 8A)."
+        },
+        "absenNumber": {
+          "type": "string",
+          "description": "Student attendance/absen number."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Total narrative score earned across chapters and quiz."
+        },
+        "mastery": {
+          "type": "integer",
+          "description": "Empathy and Narrative Text mastery percentage (0-100)."
+        },
+        "completedChapters": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "List of completed chapter IDs (1-5)."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correct answers in the Chapter 5 Quiz (0-5)."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of quiz questions (5)."
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/entities/QuestionAnswerRecord"
+          },
+          "description": "Per-question answer breakdown for Q1-Q5."
+        },
+        "completedAt": {
+          "type": "string",
+          "description": "Formatted local completion timestamp string for spreadsheet export."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when submission was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when submission was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "studentEmail",
+        "name",
+        "className",
+        "absenNumber",
+        "score",
+        "mastery",
+        "completedChapters",
+        "correctCount",
+        "totalQuestions",
+        "answers",
+        "completedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin role registry documents. Bootstrapped teacher admin lamidi71@guru.smp.belajar.id also holds email-verified admin privileges."
+    },
+    "/student_results/{submissionId}": {
+      "schema": {
+        "$ref": "#/entities/StudentResult"
+      },
+      "description": "Per-attempt student activity and quiz results. Students can create/update/read only their own records; Admins can list, read, and delete all student records."
+    }
+  }
+}

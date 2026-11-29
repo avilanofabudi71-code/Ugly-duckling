@@ -21,15 +21,19 @@ export interface QuestionAnswerRecord {
 
 export interface StudentRecapRecord {
   id: string;
+  uid?: string;
+  studentEmail?: string;
   name: string;
   className: string;
   absenNumber: string;
   score: number;
   mastery: number;
+  completedChapters?: number[];
   correctCount: number;
   totalQuestions: number;
   answers: QuestionAnswerRecord[];
   completedAt: string;
+  source?: 'cloud' | 'local';
 }
 
 export interface ChapterInfo {

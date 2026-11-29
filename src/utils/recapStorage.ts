@@ -57,6 +57,8 @@ export function downloadRecapCsv(records: StudentRecapRecord[]): void {
     'Name',
     'Class',
     'Absen Number',
+    'Google Account',
+    'Chapters Done',
     'Total Score',
     'Mastery (%)',
     'Quiz Correct',
@@ -86,11 +88,20 @@ export function downloadRecapCsv(records: StudentRecapRecord[]): void {
       }
     }
 
+    const chaptersLabel =
+      rec.completedChapters && rec.completedChapters.length > 0
+        ? `${rec.completedChapters.length}/5 (${rec.completedChapters.join(', ')})`
+        : rec.answers.length > 0
+          ? 'Quiz Done'
+          : '0/5';
+
     return [
       idx + 1,
       rec.name,
       rec.className,
       rec.absenNumber,
+      rec.studentEmail || 'Local Session',
+      chaptersLabel,
       rec.score,
       rec.mastery,
       `${rec.correctCount}/${rec.totalQuestions}`,
@@ -135,11 +146,20 @@ export function downloadRecapExcel(records: StudentRecapRecord[]): void {
         })
         .join('');
 
+      const chaptersLabel =
+        rec.completedChapters && rec.completedChapters.length > 0
+          ? `${rec.completedChapters.length}/5`
+          : rec.answers.length > 0
+            ? 'Quiz'
+            : '0/5';
+
       return `<tr>
         <td style="text-align:center;">${idx + 1}</td>
         <td>${escapeHtml(rec.name)}</td>
         <td style="text-align:center;">${escapeHtml(rec.className)}</td>
         <td style="text-align:center;">${escapeHtml(rec.absenNumber)}</td>
+        <td>${escapeHtml(rec.studentEmail || 'Local Session')}</td>
+        <td style="text-align:center;">${escapeHtml(chaptersLabel)}</td>
         <td style="text-align:center;">${rec.score}</td>
         <td style="text-align:center;">${rec.mastery}%</td>
         <td style="text-align:center;">${rec.correctCount}/${rec.totalQuestions}</td>
@@ -168,6 +188,8 @@ export function downloadRecapExcel(records: StudentRecapRecord[]): void {
         <th>Name</th>
         <th>Class</th>
         <th>Absen Number</th>
+        <th>Google Account</th>
+        <th>Chapters Done</th>
         <th>Total Score</th>
         <th>Mastery</th>
         <th>Quiz Correct</th>

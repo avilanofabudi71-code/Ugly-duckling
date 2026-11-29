@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { BookOpen, FileSpreadsheet, Map, Play } from 'lucide-react';
+import { User } from 'firebase/auth';
+import { BookOpen, FileSpreadsheet, LogIn, LogOut, Map, Play, ShieldCheck } from 'lucide-react';
 import { CHAPTERS, SCHOOL_LOGO_SRC, StudentIdentity } from '../data/gameData';
 
 interface TitleScreenProps {
   identity: StudentIdentity;
   recordCount: number;
+  user: User | null;
+  isAdmin: boolean;
+  authBusy: boolean;
+  authError: string | null;
   onChangeIdentity: (next: StudentIdentity) => void;
+  onSignIn: () => void;
+  onSignOut: () => void;
   onStartGame: () => void;
   onOpenStoryboard: () => void;
   onOpenLearning: () => void;
@@ -15,7 +22,13 @@ interface TitleScreenProps {
 export function TitleScreen({
   identity,
   recordCount,
+  user,
+  isAdmin,
+  authBusy,
+  authError,
   onChangeIdentity,
+  onSignIn,
+  onSignOut,
   onStartGame,
   onOpenStoryboard,
   onOpenLearning,
@@ -52,14 +65,14 @@ export function TitleScreen({
           The Ugly Duckling <span className="text-sky-600">3D</span>
         </h1>
 
-        <p className="text-slate-700 text-xs sm:text-sm font-semibold max-w-xl mx-auto mb-4 leading-relaxed">
+        <p className="text-slate-700 text-xs sm:text-sm font-semibold max-w-xl mx-auto mb-3.5 leading-relaxed">
           Master <strong>Narrative Text</strong> structure (Orientation, Complication, Resolution,
           Coda) and language features like <strong>Simple Past Tense</strong>,{' '}
           <strong>Time Connectives</strong>, and <strong>Direct Speech</strong>.
         </p>
 
         {/* Clean unboxed chapter sequence overview */}
-        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 mb-4 text-xs font-bold text-slate-600">
+        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 mb-3.5 text-xs font-bold text-slate-600">
           {CHAPTERS.map((ch, idx) => (
             <span key={ch.id} className="inline-flex items-center gap-1.5">
               <span>
@@ -74,23 +87,67 @@ export function TitleScreen({
           ))}
         </div>
 
+        {/* Cloud Account & Teacher Admin Access Bar */}
+        <div className="rounded-2xl bg-sky-50/90 border border-sky-200 px-3.5 py-2.5 mb-3.5 flex flex-wrap items-center justify-between gap-2 text-left">
+          <div className="min-w-0 flex-1">
+            {user ? (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-800">
+                {isAdmin && <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />}
+                <span className="truncate">
+                  {isAdmin ? 'Teacher Admin:' : 'Signed in:'}{' '}
+                  <strong className="text-slate-950">{user.email}</strong>
+                </span>
+                <span className="text-emerald-700">
+                  · {isAdmin ? 'Collecting All Student Scores' : 'Cloud Sync Ready'}
+                </span>
+              </div>
+            ) : (
+              <p className="text-xs font-bold text-slate-700">
+                Sign in with Google to submit scores to your teacher (or sign in as Teacher Admin).
+              </p>
+            )}
+            {authError && (
+              <p className="text-xs font-bold text-rose-700 mt-1" role="alert">
+                {authError}
+              </p>
+            )}
+          </div>
+
+          {user ? (
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={onSignOut}
+              className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={onSignIn}
+              className="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>{authBusy ? 'Signing in...' : 'Google Sign-In'}</span>
+            </button>
+          )}
+        </div>
+
         {/* Student Identity Entry Form */}
         <div className="rounded-2xl bg-white/85 border border-amber-200 p-3.5 sm:p-4 mb-4 text-left">
-          <p className="text-xs font-extrabold text-amber-900 mb-2.5">
-            Student Identity Entry
-          </p>
+          <p className="text-xs font-extrabold text-amber-900 mb-2.5">Student Identity Entry</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
-              <label
-                htmlFor="entry-name"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
+              <label htmlFor="entry-name" className="block text-xs font-bold text-slate-700 mb-1">
                 Name:
               </label>
               <input
                 id="entry-name"
                 type="text"
-                maxLength={40}
+                maxLength={60}
                 placeholder="Full Name"
                 value={identity.name}
                 onChange={(e) => {
@@ -102,16 +159,13 @@ export function TitleScreen({
             </div>
 
             <div>
-              <label
-                htmlFor="entry-class"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
+              <label htmlFor="entry-class" className="block text-xs font-bold text-slate-700 mb-1">
                 Class:
               </label>
               <input
                 id="entry-class"
                 type="text"
-                maxLength={16}
+                maxLength={20}
                 placeholder="e.g. 8A"
                 value={identity.className}
                 onChange={(e) => {
@@ -123,16 +177,13 @@ export function TitleScreen({
             </div>
 
             <div>
-              <label
-                htmlFor="entry-absen"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
+              <label htmlFor="entry-absen" className="block text-xs font-bold text-slate-700 mb-1">
                 Absen Number:
               </label>
               <input
                 id="entry-absen"
                 type="text"
-                maxLength={8}
+                maxLength={12}
                 placeholder="e.g. 12"
                 value={identity.absenNumber}
                 onChange={(e) => {
@@ -186,7 +237,9 @@ export function TitleScreen({
             className="btn-story w-full sm:w-auto px-4 py-3 rounded-2xl bg-gradient-to-b from-indigo-500 to-purple-600 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
           >
             <FileSpreadsheet className="w-4 h-4" />
-            <span>Student Recap ({recordCount})</span>
+            <span>
+              {isAdmin ? `Admin Recap (${recordCount})` : `Student Recap (${recordCount})`}
+            </span>
           </button>
         </div>
 

@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, FileSpreadsheet, Printer, RotateCcw, Volume2, X } from 'lucide-react';
+import { User } from 'firebase/auth';
+import {
+  Cloud,
+  Download,
+  FileSpreadsheet,
+  LogIn,
+  Printer,
+  RotateCcw,
+  Volume2,
+  X
+} from 'lucide-react';
 import {
   QUIZ_QUESTIONS,
   QuestionAnswerRecord,
@@ -10,9 +20,13 @@ import {
 interface QuizModalProps {
   open: boolean;
   identity: StudentIdentity;
+  user: User | null;
+  authBusy: boolean;
+  cloudSynced: boolean;
   score: number;
   empathy: number;
   onChangeIdentity: (next: StudentIdentity) => void;
+  onSignIn: () => void;
   onAddReward: (points: number, empathy: number) => void;
   onQuizComplete: (record: StudentRecapRecord) => void;
   onPlayQuizTone: (isCorrect: boolean) => void;
@@ -27,9 +41,13 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 export function QuizModal({
   open,
   identity,
+  user,
+  authBusy,
+  cloudSynced,
   score,
   empathy,
   onChangeIdentity,
+  onSignIn,
   onAddReward,
   onQuizComplete,
   onPlayQuizTone,
@@ -259,6 +277,7 @@ export function QuizModal({
                 <input
                   id="quiz-id-name"
                   type="text"
+                  maxLength={60}
                   value={identity.name}
                   placeholder="Full Name"
                   onChange={(e) => onChangeIdentity({ ...identity, name: e.target.value })}
@@ -272,6 +291,7 @@ export function QuizModal({
                 <input
                   id="quiz-id-class"
                   type="text"
+                  maxLength={20}
                   value={identity.className}
                   placeholder="e.g. 8A"
                   onChange={(e) => onChangeIdentity({ ...identity, className: e.target.value })}
@@ -285,6 +305,7 @@ export function QuizModal({
                 <input
                   id="quiz-id-absen"
                   type="text"
+                  maxLength={12}
                   value={identity.absenNumber}
                   placeholder="e.g. 12"
                   onChange={(e) => onChangeIdentity({ ...identity, absenNumber: e.target.value })}
@@ -362,9 +383,36 @@ export function QuizModal({
             <h2 className="text-2xl sm:text-3xl font-bold text-amber-950 mb-1">
               Well Done, {identity.name || 'White Swan Scholar'}!
             </h2>
-            <p className="text-xs sm:text-sm font-bold text-slate-600 mb-3 tabular-nums">
+            <p className="text-xs sm:text-sm font-bold text-slate-600 mb-2 tabular-nums">
               Class {identity.className || '-'} · Absen Number {identity.absenNumber || '-'}
             </p>
+
+            {/* Cloud Submission Status */}
+            <div className="mb-3 flex justify-center">
+              {user ? (
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                  <Cloud className="w-4 h-4" />
+                  <span>
+                    {cloudSynced
+                      ? `Synced to Teacher Admin Database (${user.email})`
+                      : `Syncing result as ${user.email}...`}
+                  </span>
+                </p>
+              ) : (
+                <div className="rounded-2xl bg-sky-50 border border-sky-200 px-3.5 py-2 flex flex-wrap items-center justify-center gap-2.5 text-xs font-bold text-slate-700">
+                  <span>Saved locally. Sign in with Google to submit this score to your teacher.</span>
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={onSignIn}
+                    className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span>{authBusy ? 'Signing in...' : 'Sign in & Submit Score'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             <div className="text-4xl sm:text-5xl mb-3 tracking-widest" aria-label={`${starsCount} out of 3 stars`}>
               {'⭐'.repeat(starsCount) + '☆'.repeat(3 - starsCount)}
@@ -437,7 +485,7 @@ export function QuizModal({
                 className="btn-story px-4 py-2.5 rounded-2xl bg-gradient-to-b from-indigo-500 to-purple-600 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <FileSpreadsheet className="w-4 h-4" />
-                <span>Download Recap</span>
+                <span>View Recap</span>
               </button>
               <button
                 type="button"

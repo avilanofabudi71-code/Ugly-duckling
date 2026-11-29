@@ -19,6 +19,8 @@ interface GameHudProps {
   completedCount: number;
   identity: StudentIdentity;
   recordCount: number;
+  isAdmin: boolean;
+  isSignedIn: boolean;
   objectiveText: string;
   subtitleText: string;
   score: number;
@@ -43,6 +45,8 @@ export function GameHud({
   completedCount,
   identity,
   recordCount,
+  isAdmin,
+  isSignedIn,
   objectiveText,
   subtitleText,
   score,
@@ -130,6 +134,7 @@ export function GameHud({
               <p className="text-[11px] font-bold text-slate-500 mt-1 truncate tabular-nums">
                 {identity.name} · Class {identity.className || '-'} · Absen{' '}
                 {identity.absenNumber || '-'}
+                {isAdmin ? ' · Admin' : isSignedIn ? ' · Cloud Sync' : ''}
               </p>
             )}
           </div>
@@ -173,10 +178,16 @@ export function GameHud({
             type="button"
             onClick={onOpenRecap}
             className="btn-story px-3 py-2 rounded-xl bg-gradient-to-b from-indigo-500 to-purple-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
-            title="View & Download Student Recapitulation Spreadsheet"
+            title={
+              isAdmin
+                ? 'Open Teacher Admin Dashboard & Export Spreadsheet'
+                : 'View & Download Student Recapitulation Spreadsheet'
+            }
           >
             <FileSpreadsheet className="w-4 h-4" />
-            <span className="hidden sm:inline">Recap ({recordCount})</span>
+            <span className="hidden sm:inline">
+              {isAdmin ? `Admin (${recordCount})` : `Recap (${recordCount})`}
+            </span>
           </button>
 
           <button

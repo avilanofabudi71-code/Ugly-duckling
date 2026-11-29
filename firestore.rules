@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/\\\\].*');
+    }
+
+    function isEmailAdmin() {
+      return isVerified() && request.auth.token.email == 'lamidi71@guru.smp.belajar.id';
+    }
+
+    function isAdmin() {
+      return isEmailAdmin()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 120
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStudentResult(data) {
+      return data.keys().hasAll([
+          'uid',
+          'studentEmail',
+          'name',
+          'className',
+          'absenNumber',
+          'score',
+          'mastery',
+          'completedChapters',
+          'correctCount',
+          'totalQuestions',
+          'answers',
+          'completedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'studentEmail',
+          'name',
+          'className',
+          'absenNumber',
+          'score',
+          'mastery',
+          'completedChapters',
+          'correctCount',
+          'totalQuestions',
+          'answers',
+          'completedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.studentEmail is string
+        && data.studentEmail.size() >= 3
+        && data.studentEmail.size() <= 120
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.className is string
+        && data.className.size() >= 1
+        && data.className.size() <= 20
+        && data.absenNumber is string
+        && data.absenNumber.size() >= 1
+        && data.absenNumber.size() <= 12
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 10000
+        && data.mastery is int
+        && data.mastery >= 0
+        && data.mastery <= 100
+        && data.completedChapters is list
+        && data.completedChapters.size() <= 5
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= 5
+        && data.totalQuestions is int
+        && data.totalQuestions == 5
+        && data.answers is list
+        && data.answers.size() <= 5
+        && data.completedAt is string
+        && data.completedAt.size() >= 1
+        && data.completedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isEmailAdmin());
+      allow list: if isEmailAdmin();
+      allow create: if isEmailAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isEmailAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isEmailAdmin() && isValidId(uid);
+    }
+
+    match /student_results/{submissionId} {
+      allow get: if isVerified()
+        && isValidId(submissionId)
+        && (existing().uid == request.auth.uid || isAdmin());
+
+      allow list: if isVerified()
+        && (isEmailAdmin() || existing().uid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(submissionId)
+        && isValidStudentResult(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().studentEmail == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(submissionId)
+        && isValidStudentResult(incoming())
+        && (existing().uid == request.auth.uid || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().studentEmail == existing().studentEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidId(submissionId);
+    }
+
+    // Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { User, onAuthStateChanged } from 'firebase/auth';
 import { SoundEngine, VoiceNarrator } from './audio/soundEngine';
 import { CreativeCommonsFooter } from './components/CreativeCommonsFooter';
 import { GameHud } from './components/GameHud';
@@ -21,6 +22,14 @@ import {
   StudentIdentity,
   StudentRecapRecord
 } from './data/gameData';
+import { auth, isAdminUser, signInWithGoogle, signOutGoogle } from './firebase';
+import {
+  clearCloudStudentRecords,
+  deleteCloudStudentRecord,
+  ensureAdminProfile,
+  subscribeToCloudResults,
+  upsertCloudStudentRecord
+} from './utils/cloudRecapService';
 import {
   clearAllStudentRecords,
   deleteStudentRecord,
@@ -28,11 +37,20 @@ import {
   saveStudentRecord
 } from './utils/recapStorage';
 
+function generateAttemptId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export default function App() {
   const sound = useMemo(() => new SoundEngine(), []);
   const narrator = useMemo(() => new VoiceNarrator(), []);
   const controllerRef = useRef<SceneController | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  const [user, setUser] = useState<User | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [cloudError, setCloudError] = useState<string | null>(null);
 
   const [started, setStarted] = useState(false);
   const [chapter, setChapter] = useState<ChapterId>(1);
@@ -44,7 +62,31 @@ export default function App() {
     className: '',
     absenNumber: ''
   });
-  const [records, setRecords] = useState<StudentRecapRecord[]>(() => loadStudentRecords());
+
+  const [attemptId, setAttemptId] = useState<string>(() => generateAttemptId());
+  const [localRecords, setLocalRecords] = useState<StudentRecapRecord[]>(() =>
+    loadStudentRecords()
+  );
+  const [cloudRecords, setCloudRecords] = useState<StudentRecapRecord[]>([]);
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const pendingCloudRecordRef = useRef<StudentRecapRecord | null>(null);
+
+  const scoreRef = useRef(score);
+  const empathyRef = useRef(empathy);
+  const identityRef = useRef(identity);
+  const completedChaptersRef = useRef(completedChapters);
+  const userRef = useRef(user);
+  const attemptIdRef = useRef(attemptId);
+
+  scoreRef.current = score;
+  empathyRef.current = empathy;
+  identityRef.current = identity;
+  completedChaptersRef.current = completedChapters;
+  userRef.current = user;
+  attemptIdRef.current = attemptId;
+
+  const isAdmin = isAdminUser(user);
+  const activeRecords = user ? cloudRecords : localRecords;
 
   const [objectiveText, setObjectiveText] = useState(
     'Walk to the glowing nest & press E to begin the Orientation!'
@@ -86,9 +128,119 @@ export default function App() {
     }, 3200);
   }, []);
 
+  const syncRecordToCloud = useCallback(
+    async (activeUser: User, targetAttemptId: string, record: StudentRecapRecord) => {
+      try {
+        setCloudError(null);
+        await upsertCloudStudentRecord(activeUser, `${activeUser.uid}_${targetAttemptId}`, record);
+        setCloudSynced(true);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to sync record to cloud.';
+        setCloudError(msg);
+      }
+    },
+    []
+  );
+
+  // Firebase Auth & Real-Time Firestore Subscription
+  useEffect(() => {
+    let unsubCloud: (() => void) | null = null;
+
+    const unsubAuth = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthError(null);
+      setCloudError(null);
+
+      if (unsubCloud) {
+        unsubCloud();
+        unsubCloud = null;
+      }
+
+      if (!nextUser) {
+        setCloudRecords([]);
+        setCloudSynced(false);
+        return;
+      }
+
+      if (nextUser.displayName && !identityRef.current.name.trim()) {
+        setIdentity((prev) =>
+          prev.name.trim() ? prev : { ...prev, name: nextUser.displayName ?? '' }
+        );
+      }
+
+      const adminFlag = isAdminUser(nextUser);
+      if (adminFlag) {
+        void ensureAdminProfile(nextUser).catch(() => {
+          // Email admin rule still permits admin access even if profile bootstrap lags
+        });
+      }
+
+      if (pendingCloudRecordRef.current) {
+        const pending = pendingCloudRecordRef.current;
+        pendingCloudRecordRef.current = null;
+        void syncRecordToCloud(nextUser, attemptIdRef.current, pending);
+      }
+
+      unsubCloud = subscribeToCloudResults(
+        nextUser,
+        adminFlag,
+        (records) => {
+          setCloudRecords(records);
+        },
+        (err) => {
+          setCloudError(err.message);
+        }
+      );
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubCloud) unsubCloud();
+    };
+  }, [syncRecordToCloud]);
+
+  const handleSignIn = useCallback(async () => {
+    sound.playButtonClick();
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const signedInUser = await signInWithGoogle();
+      if (isAdminUser(signedInUser)) {
+        showToast('Signed in as Teacher Admin. Collecting all student scores.');
+      } else {
+        showToast(`Signed in as ${signedInUser.email}. Results sync automatically.`);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
+      if (!msg.includes('popup-closed-by-user')) {
+        setAuthError(msg);
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [sound, showToast]);
+
+  const handleSignOut = useCallback(async () => {
+    sound.playButtonClick();
+    setAuthBusy(true);
+    try {
+      await signOutGoogle();
+      showToast('Signed out.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sign-Out failed.';
+      setAuthError(msg);
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [sound, showToast]);
+
   const addReward = useCallback((points: number, empathyGain: number) => {
-    setScore((prev) => prev + points);
-    setEmpathy((prev) => Math.min(100, prev + empathyGain));
+    const nextScore = scoreRef.current + points;
+    const nextEmpathy = Math.min(100, empathyRef.current + empathyGain);
+    scoreRef.current = nextScore;
+    empathyRef.current = nextEmpathy;
+    setScore(nextScore);
+    setEmpathy(nextEmpathy);
   }, []);
 
   const openStoryModal = useCallback(
@@ -98,6 +250,39 @@ export default function App() {
       narrator.speak(speakText);
     },
     [narrator]
+  );
+
+  const handleCompleteChapter = useCallback(
+    (ch: ChapterId) => {
+      const nextSet = new Set(completedChaptersRef.current);
+      nextSet.add(ch);
+      setCompletedChapters(nextSet);
+
+      const activeUser = userRef.current;
+      if (activeUser && activeUser.emailVerified) {
+        const snapshotRecord: StudentRecapRecord = {
+          id: `${activeUser.uid}_${attemptIdRef.current}`,
+          name: identityRef.current.name.trim() || activeUser.displayName || 'Student',
+          className: identityRef.current.className.trim() || '-',
+          absenNumber: identityRef.current.absenNumber.trim() || '-',
+          score: scoreRef.current,
+          mastery: Math.min(100, empathyRef.current),
+          completedChapters: Array.from(nextSet).sort((a, b) => a - b),
+          correctCount: 0,
+          totalQuestions: 5,
+          answers: [],
+          completedAt: new Date().toLocaleString('en-GB', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          })
+        };
+        void syncRecordToCloud(activeUser, attemptIdRef.current, snapshotRecord);
+      }
+    },
+    [syncRecordToCloud]
   );
 
   const canvasCallbacks = useMemo<StorybookCallbacks>(
@@ -112,13 +297,7 @@ export default function App() {
         if (subtitle) setSubtitleText(subtitle);
       },
       onAddReward: addReward,
-      onCompleteChapter: (ch) => {
-        setCompletedChapters((prev) => {
-          const next = new Set(prev);
-          next.add(ch);
-          return next;
-        });
-      },
+      onCompleteChapter: handleCompleteChapter,
       onOpenStoryModal: openStoryModal,
       onOpenQuiz: () => {
         setQuizOpen(true);
@@ -129,7 +308,7 @@ export default function App() {
         controllerRef.current = ctrl;
       }
     }),
-    [addReward, openStoryModal, showToast]
+    [addReward, handleCompleteChapter, openStoryModal, showToast]
   );
 
   const startGameFlow = useCallback(
@@ -217,17 +396,57 @@ export default function App() {
 
   const handleQuizComplete = useCallback(
     (record: StudentRecapRecord) => {
-      setCompletedChapters((prev) => {
-        const next = new Set(prev);
-        next.add(5);
-        return next;
-      });
-      const updated = saveStudentRecord(record);
-      setRecords(updated);
+      const nextSet = new Set(completedChaptersRef.current);
+      nextSet.add(5);
+      setCompletedChapters(nextSet);
+
+      const enrichedRecord: StudentRecapRecord = {
+        ...record,
+        completedChapters: Array.from(nextSet).sort((a, b) => a - b)
+      };
+
+      const updatedLocal = saveStudentRecord(enrichedRecord);
+      setLocalRecords(updatedLocal);
       sound.playTransformFanfare();
+
+      const activeUser = userRef.current;
+      if (activeUser && activeUser.emailVerified) {
+        void syncRecordToCloud(activeUser, attemptIdRef.current, enrichedRecord);
+      } else {
+        pendingCloudRecordRef.current = enrichedRecord;
+      }
     },
-    [sound]
+    [sound, syncRecordToCloud]
   );
+
+  const handleDeleteRecord = useCallback(
+    async (record: StudentRecapRecord) => {
+      sound.playButtonClick();
+      if (user && record.source === 'cloud') {
+        try {
+          await deleteCloudStudentRecord(record.id);
+        } catch (err) {
+          setCloudError(err instanceof Error ? err.message : 'Delete failed.');
+        }
+      } else {
+        setLocalRecords(deleteStudentRecord(record.id));
+      }
+    },
+    [sound, user]
+  );
+
+  const handleClearAll = useCallback(async () => {
+    sound.playButtonClick();
+    if (user && isAdmin) {
+      try {
+        await clearCloudStudentRecords(cloudRecords.map((r) => r.id));
+      } catch (err) {
+        setCloudError(err instanceof Error ? err.message : 'Clear all failed.');
+      }
+    } else if (!user) {
+      setLocalRecords(clearAllStudentRecords());
+    }
+  }, [sound, user, isAdmin, cloudRecords]);
 
   const handleReplayGame = useCallback(() => {
     sound.playButtonClick();
@@ -236,7 +455,14 @@ export default function App() {
     setCompletedChapters(new Set());
     setScore(0);
     setEmpathy(20);
-    setIdentity({ name: '', className: '', absenNumber: '' });
+    setCloudSynced(false);
+    pendingCloudRecordRef.current = null;
+    setAttemptId(generateAttemptId());
+    setIdentity({
+      name: userRef.current?.displayName ?? '',
+      className: '',
+      absenNumber: ''
+    });
     controllerRef.current?.resetAll();
   }, [sound]);
 
@@ -255,8 +481,14 @@ export default function App() {
       {!started && (
         <TitleScreen
           identity={identity}
-          recordCount={records.length}
+          recordCount={activeRecords.length}
+          user={user}
+          isAdmin={isAdmin}
+          authBusy={authBusy}
+          authError={authError}
           onChangeIdentity={setIdentity}
+          onSignIn={() => void handleSignIn()}
+          onSignOut={() => void handleSignOut()}
           onStartGame={() => startGameFlow(1)}
           onOpenStoryboard={() => {
             sound.playButtonClick();
@@ -279,7 +511,9 @@ export default function App() {
           chapter={chapter}
           completedCount={completedChapters.size}
           identity={identity}
-          recordCount={records.length}
+          recordCount={activeRecords.length}
+          isAdmin={isAdmin}
+          isSignedIn={Boolean(user)}
           objectiveText={objectiveText}
           subtitleText={subtitleText}
           score={score}
@@ -350,9 +584,13 @@ export default function App() {
       <QuizModal
         open={quizOpen}
         identity={identity}
+        user={user}
+        authBusy={authBusy}
+        cloudSynced={cloudSynced}
         score={score}
         empathy={empathy}
         onChangeIdentity={setIdentity}
+        onSignIn={() => void handleSignIn()}
         onAddReward={addReward}
         onQuizComplete={handleQuizComplete}
         onPlayQuizTone={handlePlayQuizTone}
@@ -370,18 +608,18 @@ export default function App() {
         onReplayGame={handleReplayGame}
       />
 
-      {/* Student Recapitulation Spreadsheet Modal */}
+      {/* Admin / Student Recapitulation Spreadsheet Modal */}
       <RecapModal
         open={recapOpen}
-        records={records}
-        onDeleteRecord={(id) => {
-          sound.playButtonClick();
-          setRecords(deleteStudentRecord(id));
-        }}
-        onClearAll={() => {
-          sound.playButtonClick();
-          setRecords(clearAllStudentRecords());
-        }}
+        records={activeRecords}
+        user={user}
+        isAdmin={isAdmin}
+        authBusy={authBusy}
+        cloudError={cloudError}
+        onSignIn={() => void handleSignIn()}
+        onSignOut={() => void handleSignOut()}
+        onDeleteRecord={(rec) => void handleDeleteRecord(rec)}
+        onClearAll={() => void handleClearAll()}
         onClose={() => {
           sound.playButtonClick();
           setRecapOpen(false);
