@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { User } from 'firebase/auth';
 import { BookOpen, FileSpreadsheet, LogIn, LogOut, Map, Play, ShieldCheck } from 'lucide-react';
 import { CHAPTERS, SCHOOL_LOGO_SRC, StudentIdentity } from '../data/gameData';
+import { FIREBASE_AUTH_SETTINGS_URL } from '../firebase';
 
 interface TitleScreenProps {
   identity: StudentIdentity;
@@ -123,9 +124,19 @@ export function TitleScreen({
               </p>
             )}
             {authError && (
-              <p className="text-xs font-bold text-rose-700 mt-1" role="alert">
-                {authError}
-              </p>
+              <div className="text-xs font-bold text-rose-700 mt-1" role="alert">
+                <p>{authError}</p>
+                {authError.includes('Authorized Domains') && (
+                  <a
+                    href={FIREBASE_AUTH_SETTINGS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block mt-1 underline text-sky-700 hover:text-sky-900"
+                  >
+                    Open Firebase Authorized Domains Settings →
+                  </a>
+                )}
+              </div>
             )}
           </div>
 

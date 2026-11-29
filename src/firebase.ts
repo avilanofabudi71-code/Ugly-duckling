@@ -17,6 +17,7 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const ADMIN_EMAIL = 'lamidi71@guru.smp.belajar.id';
+export const FIREBASE_AUTH_SETTINGS_URL = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`;
 
 export function isAdminUser(user: User | null): boolean {
   if (!user || !user.emailVerified || !user.email) return false;
@@ -38,7 +39,8 @@ export function formatFirebaseAuthError(error: unknown): string {
     return 'Google Sign-In popup was blocked by your browser. Please allow popups for this site or open the app in a new tab.';
   }
   if (raw.includes('auth/unauthorized-domain')) {
-    return 'This app domain is not yet authorized in Firebase Authentication. Open from the provisioned AI Studio app URL.';
+    const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+    return `Domain "${currentHost}" is not in Firebase Authorized Domains yet. Add "${currentHost}" in Firebase Console → Authentication → Settings → Authorized domains (Project: ${firebaseConfig.projectId}).`;
   }
   if (raw.includes('auth/network-request-failed')) {
     return 'Network error while connecting to Google Sign-In. Please check your internet connection.';

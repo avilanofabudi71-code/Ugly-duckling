@@ -12,7 +12,7 @@ import {
   X
 } from 'lucide-react';
 import { StudentRecapRecord } from '../data/gameData';
-import { ADMIN_EMAIL } from '../firebase';
+import { ADMIN_EMAIL, FIREBASE_AUTH_SETTINGS_URL } from '../firebase';
 import { downloadRecapCsv, downloadRecapExcel } from '../utils/recapStorage';
 
 interface RecapModalProps {
@@ -136,9 +136,19 @@ export function RecapModal({
               </span>
             )}
             {cloudError && (
-              <p className="text-rose-700 mt-1" role="alert">
-                {cloudError}
-              </p>
+              <div className="text-rose-700 mt-1" role="alert">
+                <p>{cloudError}</p>
+                {cloudError.includes('Authorized Domains') && (
+                  <a
+                    href={FIREBASE_AUTH_SETTINGS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block mt-1 underline text-sky-700 hover:text-sky-900"
+                  >
+                    Open Firebase Authorized Domains Settings →
+                  </a>
+                )}
+              </div>
             )}
           </div>
 
