@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   Heart,
   Map,
+  ShieldCheck,
   Sparkles,
   Star,
   Volume2,
@@ -21,6 +22,7 @@ interface GameHudProps {
   recordCount: number;
   isAdmin: boolean;
   isSignedIn: boolean;
+  authBusy: boolean;
   objectiveText: string;
   subtitleText: string;
   score: number;
@@ -32,6 +34,7 @@ interface GameHudProps {
   onOpenStoryboard: () => void;
   onOpenLearning: () => void;
   onOpenRecap: () => void;
+  onOpenTeacherAdmin: () => void;
   onToggleNarrator: () => void;
   onToggleAudio: () => void;
   onSpeakSubtitle: () => void;
@@ -47,6 +50,7 @@ export function GameHud({
   recordCount,
   isAdmin,
   isSignedIn,
+  authBusy,
   objectiveText,
   subtitleText,
   score,
@@ -58,6 +62,7 @@ export function GameHud({
   onOpenStoryboard,
   onOpenLearning,
   onOpenRecap,
+  onOpenTeacherAdmin,
   onToggleNarrator,
   onToggleAudio,
   onSpeakSubtitle,
@@ -178,15 +183,23 @@ export function GameHud({
             type="button"
             onClick={onOpenRecap}
             className="btn-story px-3 py-2 rounded-xl bg-gradient-to-b from-indigo-500 to-purple-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
-            title={
-              isAdmin
-                ? 'Open Teacher Admin Dashboard & Export Spreadsheet'
-                : 'View & Download Student Recapitulation Spreadsheet'
-            }
+            title="View & Download Student Recapitulation Spreadsheet"
           >
             <FileSpreadsheet className="w-4 h-4" />
+            <span className="hidden sm:inline">Recap ({recordCount})</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={authBusy}
+            onClick={onOpenTeacherAdmin}
+            className="btn-story px-3 py-2 rounded-xl bg-gradient-to-b from-slate-800 to-slate-950 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer tabular-nums disabled:opacity-60"
+            title="One-Click Teacher Admin Dashboard"
+          >
+            <ShieldCheck className="w-4 h-4 text-amber-300" />
+            <span className="sm:hidden">{isAdmin ? `Admin (${recordCount})` : 'Admin'}</span>
             <span className="hidden sm:inline">
-              {isAdmin ? `Admin (${recordCount})` : `Recap (${recordCount})`}
+              {isAdmin ? `Teacher Admin (${recordCount})` : 'Teacher Admin'}
             </span>
           </button>
 

@@ -13,6 +13,7 @@ interface TitleScreenProps {
   onChangeIdentity: (next: StudentIdentity) => void;
   onSignIn: () => void;
   onSignOut: () => void;
+  onOpenTeacherAdmin: () => void;
   onStartGame: () => void;
   onOpenStoryboard: () => void;
   onOpenLearning: () => void;
@@ -29,6 +30,7 @@ export function TitleScreen({
   onChangeIdentity,
   onSignIn,
   onSignOut,
+  onOpenTeacherAdmin,
   onStartGame,
   onOpenStoryboard,
   onOpenLearning,
@@ -47,6 +49,20 @@ export function TitleScreen({
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-start sm:justify-center p-4 pt-3 pb-14 bg-gradient-to-b from-sky-950/45 via-amber-950/20 to-emerald-950/60 overflow-y-auto custom-scroll">
+      {/* Dedicated One-Click Teacher Admin Access Button */}
+      <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50">
+        <button
+          type="button"
+          disabled={authBusy}
+          onClick={onOpenTeacherAdmin}
+          className="btn-story px-3.5 py-2 rounded-xl bg-gradient-to-b from-slate-800 to-slate-950 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 border border-amber-300/60 shadow-lg cursor-pointer tabular-nums disabled:opacity-60"
+          title="Teacher Admin Login & Student Scores Dashboard"
+        >
+          <ShieldCheck className="w-4 h-4 text-amber-300" />
+          <span>{isAdmin ? `Teacher Admin (${recordCount})` : 'Teacher Admin'}</span>
+        </button>
+      </div>
+
       {/* Top-of-page School Logo */}
       <div className="mb-2.5 flex flex-col items-center shrink-0">
         <img

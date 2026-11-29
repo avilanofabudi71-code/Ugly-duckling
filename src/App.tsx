@@ -22,7 +22,7 @@ import {
   StudentIdentity,
   StudentRecapRecord
 } from './data/gameData';
-import { auth, isAdminUser, signInWithGoogle, signOutGoogle } from './firebase';
+import { ADMIN_EMAIL, auth, isAdminUser, signInWithGoogle, signOutGoogle } from './firebase';
 import {
   clearCloudStudentRecords,
   deleteCloudStudentRecord,
@@ -229,6 +229,32 @@ export default function App() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sign-Out failed.';
       setAuthError(msg);
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [sound, showToast]);
+
+  const handleOpenTeacherAdmin = useCallback(async () => {
+    sound.playButtonClick();
+    if (isAdminUser(userRef.current)) {
+      setRecapOpen(true);
+      return;
+    }
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const signedInUser = await signInWithGoogle();
+      if (isAdminUser(signedInUser)) {
+        showToast('Teacher Admin signed in. Loading all student records.');
+      } else {
+        showToast(`Signed in as ${signedInUser.email}. Switch to ${ADMIN_EMAIL} for Admin view.`);
+      }
+      setRecapOpen(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
+      if (!msg.includes('popup-closed-by-user')) {
+        setAuthError(msg);
+      }
     } finally {
       setAuthBusy(false);
     }
@@ -489,6 +515,7 @@ export default function App() {
           onChangeIdentity={setIdentity}
           onSignIn={() => void handleSignIn()}
           onSignOut={() => void handleSignOut()}
+          onOpenTeacherAdmin={() => void handleOpenTeacherAdmin()}
           onStartGame={() => startGameFlow(1)}
           onOpenStoryboard={() => {
             sound.playButtonClick();
@@ -514,6 +541,7 @@ export default function App() {
           recordCount={activeRecords.length}
           isAdmin={isAdmin}
           isSignedIn={Boolean(user)}
+          authBusy={authBusy}
           objectiveText={objectiveText}
           subtitleText={subtitleText}
           score={score}
@@ -534,6 +562,7 @@ export default function App() {
             sound.playButtonClick();
             setRecapOpen(true);
           }}
+          onOpenTeacherAdmin={() => void handleOpenTeacherAdmin()}
           onToggleNarrator={handleToggleNarrator}
           onToggleAudio={handleToggleAudio}
           onSpeakSubtitle={() => {
