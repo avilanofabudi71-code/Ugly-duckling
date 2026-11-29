@@ -1,0 +1,2808 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Petualangan Si Itik Buruk Rupa 3D - Game Edukasi Interaktif</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Fredoka & Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-display: 'Fredoka', cursive, sans-serif;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-body);
+      background: #87ceeb;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Storybook Glassmorphism */
+    .glass-panel {
+      background: rgba(255, 251, 240, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 10px 30px rgba(45, 35, 20, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .glass-dark {
+      background: rgba(24, 34, 52, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Juicy Game Buttons */
+    .btn-story {
+      font-family: var(--font-display);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22), 0 8px 18px rgba(0, 0, 0, 0.16);
+    }
+
+    .btn-story:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.22), 0 12px 22px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-story:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    /* D-Pad Touch Buttons */
+    .dpad-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: rgba(255, 251, 240, 0.82);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 0 rgba(30, 41, 59, 0.25), 0 6px 14px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      color: #334155;
+      transition: transform 0.08s ease, background 0.1s ease;
+      touch-action: none;
+    }
+
+    .dpad-btn:active, .dpad-btn.pressed {
+      transform: translateY(3px) scale(0.95);
+      background: #fde68a;
+      box-shadow: 0 1px 0 rgba(30, 41, 59, 0.25);
+    }
+
+    /* Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
+      50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.88) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    .animate-pulse-glow {
+      animation: pulseGlow 1.8s infinite;
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.06);
+      border-radius: 10px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(180, 130, 60, 0.45);
+      border-radius: 10px;
+    }
+
+    /* Print styling for Certificate */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-badge-area, #print-badge-area * {
+        visibility: visible;
+      }
+      #print-badge-area {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== OPENING TITLE SCREEN ==================== -->
+  <div id="title-screen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-sky-900/35 via-amber-900/20 to-emerald-950/55 backdrop-blur-[2px]">
+    <div class="glass-panel max-w-2xl w-full rounded-3xl p-6 sm:p-8 text-center animate-pop relative overflow-hidden">
+      <!-- Decorative Ribbon -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-xs sm:text-sm font-extrabold tracking-wide mb-3">
+        <span>✨</span> GAME EDUKASI 3D INTERAKTIF <span>✨</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-bold text-amber-900 drop-shadow-sm leading-tight mb-2">
+        Petualangan Si Itik Buruk Rupa <span class="text-sky-600">3D</span>
+      </h1>
+      <p class="text-slate-700 text-sm sm:text-base font-semibold max-w-xl mx-auto mb-5">
+        Jelajahi dunia dongeng 3D lintas musim, pelajari nilai empati, anti-perundungan, ketangguhan, dan fakta alam tentang bebek &amp; angsa!
+      </p>
+
+      <!-- Storyboard Mini Preview Pills -->
+      <div class="flex flex-wrap justify-center gap-2 mb-6 text-xs font-bold text-slate-700">
+        <span class="px-3 py-1 rounded-full bg-emerald-100 border border-emerald-200">🥚 1. Kolam Musim Semi</span>
+        <span class="px-3 py-1 rounded-full bg-amber-100 border border-amber-200">🌾 2. Ujian Peternakan</span>
+        <span class="px-3 py-1 rounded-full bg-sky-100 border border-sky-200">❄️ 3. Musim Dingin</span>
+        <span class="px-3 py-1 rounded-full bg-pink-100 border border-pink-200">🦢 4. Transformasi Angsa</span>
+        <span class="px-3 py-1 rounded-full bg-purple-100 border border-purple-200">🏆 5. Kuis &amp; Lencana</span>
+      </div>
+
+      <!-- Main CTA Buttons -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-5">
+        <button id="btn-start-game" class="btn-story w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white text-lg sm:text-xl font-bold tracking-wide animate-pulse-glow">
+          ▶ Mulai Petualangan
+        </button>
+        <button id="btn-open-storyboard-title" class="btn-story w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 text-white text-base font-bold">
+          🗺️ Peta Storyboard
+        </button>
+        <button id="btn-open-learning-title" class="btn-story w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-gradient-to-b from-emerald-400 to-teal-600 text-white text-base font-bold">
+          📚 Pojok Belajar
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 font-semibold">
+        Kontrol: <b>WASD / Panah</b> untuk bergerak • <b>Spasi</b> Lompat/Kwek • <b>E</b> Interaksi • <b>Geser Mouse</b> Putar Kamera
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN GAMEPLAY HUD ==================== -->
+  <div id="game-hud" class="fixed inset-0 pointer-events-none z-20 hidden flex-col justify-between p-2.5 sm:p-4">
+    <!-- TOP BAR -->
+    <div class="flex flex-wrap items-start justify-between gap-2 pointer-events-auto">
+      <!-- Left: Chapter & Objective Status -->
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 max-w-md flex-1 min-w-[240px]">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span id="hud-chapter-badge" class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500 text-white">
+            Bab 1 / 5
+          </span>
+          <span id="hud-chapter-title" class="text-xs sm:text-sm font-bold text-amber-950 truncate">
+            Penetasan di Tepi Kolam
+          </span>
+        </div>
+        <!-- Progress bar -->
+        <div class="w-full h-2 bg-amber-900/15 rounded-full overflow-hidden mb-1.5">
+          <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-amber-400 rounded-full transition-all duration-500" style="width: 10%"></div>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700">
+          <span class="text-amber-600">🎯</span>
+          <span id="hud-objective-text">Dekati sarang dan tekan E untuk menetaskan telur!</span>
+        </div>
+      </div>
+
+      <!-- Center/Right: Stats & Utility Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Score & Empathy -->
+        <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-3 text-xs sm:text-sm font-extrabold text-slate-800">
+          <div class="flex items-center gap-1" title="Skor Pengetahuan">
+            <span class="text-amber-500 text-base">⭐</span>
+            <span id="hud-score">0</span>
+          </div>
+          <div class="w-px h-4 bg-slate-300"></div>
+          <div class="flex items-center gap-1" title="Meter Empati">
+            <span class="text-rose-500 text-base">❤️</span>
+            <span id="hud-empathy">20%</span>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <button id="btn-hud-storyboard" class="btn-story px-3 py-2 rounded-xl bg-gradient-to-b from-sky-400 to-blue-600 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Buka Peta Storyboard">
+          <span>🗺️</span><span class="hidden sm:inline">Storyboard</span>
+        </button>
+        <button id="btn-hud-learning" class="btn-story px-3 py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-teal-600 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Buka Pojok Belajar">
+          <span>📚</span><span class="hidden sm:inline">Belajar</span>
+        </button>
+        <button id="btn-toggle-narrator" class="btn-story px-3 py-2 rounded-xl bg-gradient-to-b from-violet-400 to-purple-600 text-white text-xs sm:text-sm font-bold flex items-center gap-1" title="Aktifkan/Matikan Narator Suara Indonesia">
+          <span id="icon-narrator">🗣️</span><span class="hidden md:inline" id="label-narrator">Narator: ON</span>
+        </button>
+        <button id="btn-toggle-audio" class="btn-story px-3 py-2 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1" title="Aktifkan/Matikan Efek Suara & Musik">
+          <span id="icon-audio">🔊</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- CENTER FLOATING INTERACTION PROMPT & TOAST -->
+    <div class="flex flex-col items-center justify-center gap-2 my-auto pointer-events-none">
+      <div id="toast-banner" class="hidden glass-dark text-white px-5 py-2.5 rounded-2xl text-sm sm:text-base font-bold text-center max-w-md shadow-xl animate-pop">
+        ✨ Pesan Notifikasi
+      </div>
+    </div>
+
+    <!-- BOTTOM AREA: Narration Strip + Controls -->
+    <div class="flex flex-col gap-2">
+      <!-- Interactive Prompt Pill -->
+      <div class="flex justify-center">
+        <button id="btn-interact-prompt" class="hidden pointer-events-auto btn-story px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 text-white text-sm sm:text-base font-bold shadow-lg animate-bounce">
+          ✨ Tekan [E] atau Klik di sini untuk Interaksi
+        </button>
+      </div>
+
+      <div class="flex items-end justify-between gap-3">
+        <!-- Left: Virtual D-Pad (Touch & Mouse friendly) -->
+        <div class="pointer-events-auto grid grid-cols-3 gap-1.5 p-2 rounded-2xl bg-slate-900/20 backdrop-blur-sm">
+          <div></div>
+          <button class="dpad-btn" data-dir="up" aria-label="Maju">▲</button>
+          <div></div>
+          <button class="dpad-btn" data-dir="left" aria-label="Kiri">◀</button>
+          <button class="dpad-btn" data-dir="down" aria-label="Mundur">▼</button>
+          <button class="dpad-btn" data-dir="right" aria-label="Kanan">▶</button>
+        </div>
+
+        <!-- Center: Story Subtitle Bar (Desktop/Tablet) -->
+        <div id="subtitle-bar" class="hidden md:flex pointer-events-auto glass-panel rounded-2xl px-4 py-2.5 max-w-xl flex-1 items-center justify-between gap-3">
+          <p id="subtitle-text" class="text-xs sm:text-sm font-bold text-slate-700 leading-snug">
+            Selamat datang di kolam musim semi! Arahkan si itik menuju sarang bercahaya.
+          </p>
+          <button id="btn-speak-subtitle" class="shrink-0 w-9 h-9 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 flex items-center justify-center text-base transition" title="Bacakan Narasi">
+            🔊
+          </button>
+        </div>
+
+        <!-- Right: Quack/Jump & Interact Buttons -->
+        <div class="pointer-events-auto flex items-center gap-2.5">
+          <button id="btn-action-quack" class="btn-story w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 font-bold flex flex-col items-center justify-center text-xs border-2 border-white/80">
+            <span class="text-xl leading-none mb-0.5">🦆</span>
+            <span>Kwek!</span>
+          </button>
+          <button id="btn-action-interact" class="btn-story w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-b from-emerald-400 to-teal-600 text-white font-bold flex flex-col items-center justify-center text-xs border-2 border-white/80">
+            <span class="text-xl leading-none mb-0.5">✨</span>
+            <span>Aksi [E]</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INTERACTIVE STORY / DIALOGUE MODAL ==================== -->
+  <div id="story-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+    <div class="glass-panel max-w-xl w-full rounded-3xl p-5 sm:p-7 animate-pop max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <span id="story-modal-icon" class="text-3xl">🥚</span>
+          <div>
+            <span id="story-modal-tag" class="text-xs font-extrabold uppercase tracking-wider text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
+              Kisah &amp; Pembelajaran
+            </span>
+            <h2 id="story-modal-title" class="text-xl sm:text-2xl font-bold text-slate-800 mt-0.5">Judul Cerita</h2>
+          </div>
+        </div>
+        <button id="btn-speak-modal" class="shrink-0 w-10 h-10 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 flex items-center justify-center text-lg transition" title="Bacakan dengan Narator Suara">
+          🔊
+        </button>
+      </div>
+
+      <p id="story-modal-body" class="text-slate-700 text-sm sm:text-base font-semibold leading-relaxed mb-4"></p>
+
+      <!-- Learning Value Highlight Box -->
+      <div id="story-modal-lesson" class="hidden rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-3.5 mb-4">
+        <div class="text-xs font-extrabold uppercase text-emerald-700 mb-1">💡 Nilai Pembelajaran</div>
+        <p id="story-modal-lesson-text" class="text-xs sm:text-sm font-bold text-emerald-900"></p>
+      </div>
+
+      <!-- Dynamic Buttons / Branching Choices -->
+      <div id="story-modal-actions" class="flex flex-col gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PETA STORYBOARD MODAL ==================== -->
+  <div id="storyboard-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="glass-panel max-w-4xl w-full rounded-3xl p-5 sm:p-7 animate-pop max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-amber-900">🗺️ Peta Storyboard Interaktif</h2>
+          <p class="text-xs sm:text-sm font-semibold text-slate-600">
+            Pantau alur 5 bab pembelajaran atau klik bab mana saja untuk langsung berpindah adegan 3D!
+          </p>
+        </div>
+        <button id="btn-close-storyboard" class="w-10 h-10 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-lg">✕</button>
+      </div>
+
+      <!-- Flowchart Nodes Container -->
+      <div id="storyboard-nodes" class="grid grid-cols-1 md:grid-cols-5 gap-3 mb-5"></div>
+
+      <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 text-xs sm:text-sm font-semibold text-sky-900 flex flex-wrap items-center justify-between gap-2">
+        <span>👨‍🏫 <b>Mode Guru &amp; Siswa:</b> Semua bab dapat dikunjungi kapan saja untuk demonstrasi kelas atau mengulang materi.</span>
+        <span id="storyboard-summary" class="font-extrabold text-sky-700">Selesai: 0 / 5 Bab</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== POJOK BELAJAR MODAL ==================== -->
+  <div id="learning-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="glass-panel max-w-3xl w-full rounded-3xl p-5 sm:p-7 animate-pop max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-emerald-900">📚 Pojok Belajar Interaktif</h2>
+          <p class="text-xs sm:text-sm font-semibold text-slate-600">Pelajari nilai karakter, sains alam, dan struktur teks narasi.</p>
+        </div>
+        <button id="btn-close-learning" class="w-10 h-10 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-lg">✕</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button class="learn-tab px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 text-white" data-tab="moral">❤️ Nilai Moral</button>
+        <button class="learn-tab px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 text-slate-700" data-tab="sains">🦢 Fakta Alam: Bebek vs Angsa</button>
+        <button class="learn-tab px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 text-slate-700" data-tab="narasi">📖 Struktur Cerita (Narrative Text)</button>
+      </div>
+
+      <!-- Tab Content -->
+      <div id="learning-content" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BAB 5: KUIS & SERTIFIKAT MODAL ==================== -->
+  <div id="quiz-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="glass-panel max-w-2xl w-full rounded-3xl p-5 sm:p-7 animate-pop max-h-[92vh] overflow-y-auto custom-scroll">
+      <!-- Quiz Active View -->
+      <div id="quiz-active-view">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span id="quiz-counter" class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold">Pertanyaan 1 / 5</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-speak-quiz" class="w-9 h-9 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 flex items-center justify-center">🔊</button>
+            <button id="btn-close-quiz" class="w-9 h-9 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold">✕</button>
+          </div>
+        </div>
+        <h2 id="quiz-question" class="text-lg sm:text-2xl font-bold text-slate-800 mb-4 leading-snug"></h2>
+        <div id="quiz-options" class="grid grid-cols-1 gap-2.5 mb-4"></div>
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3.5 text-sm font-bold mb-4"></div>
+        <div class="flex justify-end">
+          <button id="btn-quiz-next" class="hidden btn-story px-6 py-2.5 rounded-2xl bg-gradient-to-b from-purple-500 to-indigo-600 text-white font-bold">
+            Lanjut ➔
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Result & Badge View -->
+      <div id="quiz-result-view" class="hidden text-center">
+        <div class="inline-block px-4 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs mb-2">
+          🎉 PETUALANGAN SELESAI!
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-amber-900 mb-1">Selamat, Sahabat Angsa Putih!</h2>
+        <p id="result-subtitle" class="text-sm font-semibold text-slate-600 mb-4"></p>
+
+        <!-- Star Rating -->
+        <div id="result-stars" class="text-4xl sm:text-5xl mb-3 tracking-widest">⭐⭐⭐</div>
+
+        <!-- Score Summary -->
+        <div class="grid grid-cols-3 gap-2.5 max-w-md mx-auto mb-5">
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-2.5">
+            <div class="text-xs font-bold text-amber-700">Skor Total</div>
+            <div id="res-total-score" class="text-xl font-extrabold text-amber-900">0</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5">
+            <div class="text-xs font-bold text-emerald-700">Benar Kuis</div>
+            <div id="res-quiz-correct" class="text-xl font-extrabold text-emerald-900">0/5</div>
+          </div>
+          <div class="rounded-2xl bg-rose-50 border border-rose-200 p-2.5">
+            <div class="text-xs font-bold text-rose-700">Empati</div>
+            <div id="res-empathy" class="text-xl font-extrabold text-rose-900">100%</div>
+          </div>
+        </div>
+
+        <!-- Name input for Badge -->
+        <div class="max-w-sm mx-auto mb-4">
+          <label for="student-name-input" class="block text-xs font-bold text-slate-600 mb-1">Tulis Namamu untuk Lencana Penyelesaian:</label>
+          <input id="student-name-input" type="text" maxlength="28" value="Siswa Hebat" class="w-full px-4 py-2 rounded-xl border-2 border-amber-300 bg-white text-center font-bold text-slate-800 focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <!-- Generated Badge Preview -->
+        <div id="print-badge-area" class="flex justify-center mb-5">
+          <canvas id="badge-canvas" width="640" height="360" class="w-full max-w-md rounded-2xl shadow-lg border-2 border-amber-300"></canvas>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button id="btn-download-badge" class="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-emerald-400 to-teal-600 text-white font-bold text-sm">
+            ⬇️ Unduh Lencana (PNG)
+          </button>
+          <button id="btn-print-badge" class="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 text-white font-bold text-sm">
+            🖨️ Cetak Sertifikat
+          </button>
+          <button id="btn-replay-game" class="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white font-bold text-sm">
+            🔄 Main Lagi
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * 1. SOUND ENGINE (100% Self-Contained Web Audio API Synthesizer)
+       * ===================================================================== */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.bgmInterval = null;
+          this.bgmStep = 0;
+          this.bgmMode = 'spring'; // 'spring' | 'winter' | 'magic'
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                this.ctx = new AudioCtx();
+              }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (e) {
+            // Audio not supported gracefully
+          }
+        }
+
+        setMuted(val) {
+          this.muted = val;
+          if (val) {
+            this.stopBGM();
+          } else {
+            this.init();
+            this.startBGM();
+          }
+        }
+
+        startBGM() {
+          if (this.muted || this.bgmInterval) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const springNotes = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 392.0];
+          const winterNotes = [440.0, 523.25, 493.88, 392.0, 329.63, 392.0, 440.0, 329.63];
+          const magicNotes = [523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 783.99];
+
+          this.bgmInterval = setInterval(() => {
+            if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+            try {
+              const scale = this.bgmMode === 'winter' ? winterNotes : (this.bgmMode === 'magic' ? magicNotes : springNotes);
+              const freq = scale[this.bgmStep % scale.length];
+              this.bgmStep++;
+
+              const now = this.ctx.currentTime;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = this.bgmMode === 'winter' ? 'sine' : 'triangle';
+              osc.frequency.setValueAtTime(freq, now);
+
+              gain.gain.setValueAtTime(0.0001, now);
+              gain.gain.linearRampToValueAtTime(0.032, now + 0.04);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.68);
+            } catch (e) {}
+          }, 580);
+        }
+
+        stopBGM() {
+          if (this.bgmInterval) {
+            clearInterval(this.bgmInterval);
+            this.bgmInterval = null;
+          }
+        }
+
+        playButtonClick() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          } catch (e) {}
+        }
+
+        playQuack(isSwan = false) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+
+            if (!isSwan) {
+              // Cute duckling quack/chirp
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(620, now);
+              osc.frequency.exponentialRampToValueAtTime(420, now + 0.09);
+              osc.frequency.exponentialRampToValueAtTime(540, now + 0.16);
+              filter.type = 'bandpass';
+              filter.frequency.setValueAtTime(1100, now);
+              filter.Q.value = 3.2;
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+              osc.connect(filter);
+              filter.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.2);
+            } else {
+              // Graceful resonant swan call
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(340, now);
+              osc.frequency.linearRampToValueAtTime(460, now + 0.15);
+              osc.frequency.exponentialRampToValueAtTime(390, now + 0.36);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.14, now + 0.05);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.4);
+            }
+          } catch (e) {}
+        }
+
+        playSplash() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const bufferSize = this.ctx.sampleRate * 0.22;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(900, now);
+            filter.frequency.exponentialRampToValueAtTime(350, now + 0.2);
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now);
+          } catch (e) {}
+        }
+
+        playEggCrack() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [0, 0.09, 0.18].forEach((delay, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'square';
+              osc.frequency.setValueAtTime(240 + idx * 140, now + delay);
+              osc.frequency.exponentialRampToValueAtTime(80, now + delay + 0.05);
+              gain.gain.setValueAtTime(0.12, now + delay);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.06);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + delay);
+              osc.stop(now + delay + 0.065);
+            });
+          } catch (e) {}
+        }
+
+        playChime() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(n, now + i * 0.065);
+              gain.gain.setValueAtTime(0.001, now + i * 0.065);
+              gain.gain.linearRampToValueAtTime(0.12, now + i * 0.065 + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.32);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.065);
+              osc.stop(now + i * 0.065 + 0.35);
+            });
+          } catch (e) {}
+        }
+
+        playTransformFanfare() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const harp = [392, 440, 493.88, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1318.5];
+            harp.forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              const t = now + i * 0.085;
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.13, t + 0.03);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.7);
+            });
+          } catch (e) {}
+        }
+
+        playQuizTone(isCorrect) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const notes = isCorrect ? [523.25, 659.25, 783.99] : [300, 220];
+            notes.forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = isCorrect ? 'triangle' : 'sawtooth';
+              const t = now + i * 0.1;
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.1, t);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.28);
+            });
+          } catch (e) {}
+        }
+      }
+
+      /* =====================================================================
+       * 2. INDONESIAN VOICE NARRATOR (Web Speech API)
+       * ===================================================================== */
+      class VoiceNarrator {
+        constructor() {
+          this.enabled = true;
+          this.voice = null;
+          this.loadVoices();
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+          }
+        }
+
+        loadVoices() {
+          try {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            this.voice = voices.find(v => v.lang && v.lang.toLowerCase().includes('id')) || null;
+          } catch (e) {}
+        }
+
+        speak(text) {
+          if (!this.enabled || !text) return;
+          try {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const cleanText = text.replace(/[\u{1F300}-\u{1FAFF}]/gu, '');
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.lang = 'id-ID';
+            utter.rate = 1.0;
+            utter.pitch = 1.05;
+            if (this.voice) utter.voice = this.voice;
+            window.speechSynthesis.speak(utter);
+          } catch (e) {}
+        }
+
+        stop() {
+          try {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          } catch (e) {}
+        }
+      }
+
+      /* =====================================================================
+       * 3. EDUCATIONAL CONTENT & STORYBOARD DATA
+       * ===================================================================== */
+      const CHAPTERS = [
+        {
+          id: 1,
+          title: 'Penetasan di Tepi Kolam',
+          shortTitle: 'Kolam Musim Semi',
+          icon: '🥚',
+          theme: 'Menghargai Perbedaan',
+          desc: 'Tetaskan telur di sarang tepi kolam dan kumpulkan 3 Bintang Pengetahuan.'
+        },
+        {
+          id: 2,
+          title: 'Ujian di Peternakan',
+          shortTitle: 'Peternakan',
+          icon: '🌾',
+          theme: 'Anti-Perundungan & Empati',
+          desc: 'Hadapi ejekan hewan peternakan dengan pilihan dialog penuh empati.'
+        },
+        {
+          id: 3,
+          title: 'Bertahan di Musim Dingin',
+          shortTitle: 'Musim Dingin',
+          icon: '❄️',
+          theme: 'Ketangguhan (Resilience)',
+          desc: 'Kumpulkan 3 ranting & beri hangat di salju, lalu capai pondok hangat.'
+        },
+        {
+          id: 4,
+          title: 'Keajaiban Musim Semi',
+          shortTitle: 'Danau Transformasi',
+          icon: '🦢',
+          theme: 'Percaya Diri & Jati Diri',
+          desc: 'Berenang ke cermin air danau dan saksikan transformasi menjadi Angsa Putih!'
+        },
+        {
+          id: 5,
+          title: 'Kuis & Refleksi Pembelajaran',
+          shortTitle: 'Kuis & Lencana',
+          icon: '🏆',
+          theme: 'Evaluasi & Lencana',
+          desc: 'Jawab 5 kuis interaktif dan raih lencana penyelesaian yang bisa diunduh.'
+        }
+      ];
+
+      const KNOWLEDGE_STARS_DATA = [
+        {
+          title: 'Bintang Pengetahuan 1: Unik Itu Indah',
+          text: 'Di alam, setiap makhluk hidup tumbuh dengan kecepatan dan bentuk berbeda. Anak angsa lahir berbulu abu-abu agar tersamar dari pemangsa di tepi danau.',
+          lesson: 'Perbedaan fisik bukanlah kekurangan, melainkan keunikan yang patut dihargai.'
+        },
+        {
+          title: 'Bintang Pengetahuan 2: Kemampuan Berenang Alami',
+          text: 'Meski bulunya berbeda dari saudara bebek kuning, Si Itik Kelabu sangat pandai berenang karena memiliki kaki berselaput dan bulu tahan air.',
+          lesson: 'Setiap anak memiliki bakat dan kelebihan masing-masing yang bisa dibanggakan.'
+        },
+        {
+          title: 'Bintang Pengetahuan 3: Kasih Sayang Keluarga',
+          text: 'Ibu Bebek tetap menjaga semua anaknya dengan penuh kasih. Lingkungan yang suportif membantu kita tumbuh percaya diri.',
+          lesson: 'Saling menyayangi tanpa membeda-bedakan menciptakan suasana harmonis.'
+        }
+      ];
+
+      const QUIZ_QUESTIONS = [
+        {
+          q: 'Mengapa Si Itik Kelabu diejek oleh hewan-hewan di peternakan pada Bab 2?',
+          options: [
+            'Karena ia tidak bisa berenang di kolam',
+            'Karena ukuran dan warna bulunya berbeda dari anak bebek lainnya',
+            'Karena ia tidak mau berbagi makanan',
+            'Karena ia suka tidur sepanjang hari'
+          ],
+          correct: 1,
+          explain: 'Benar! Hewan-hewan peternakan mengejek hanya karena penampilan Si Itik berbeda, padahal perbedaan adalah hal yang wajar dan indah.'
+        },
+        {
+          q: 'Sikap empati apa yang paling tepat jika melihat teman diejek karena berbeda?',
+          options: [
+            'Ikut menertawakan agar dianggap keren',
+            'Membiarkannya saja dan pergi menjauh',
+            'Membela dengan sopan, menghibur, dan mengajaknya berteman',
+            'Membalas dengan ejekan yang lebih kasar'
+          ],
+          correct: 2,
+          explain: 'Tepat sekali! Empati berarti peduli, mendukung teman yang sedih, dan menolak perundungan (bullying) dengan cara yang baik.'
+        },
+        {
+          q: 'Nilai karakter apa yang ditunjukkan Si Itik saat bertahan melewati musim dingin yang berat?',
+          options: [
+            'Ketangguhan (pantang menyerah meski menghadapi kesulitan)',
+            'Kesombongan terhadap hewan lain',
+            'Rasa malas untuk mencari tempat hangat',
+            'Keinginan untuk membalas dendam'
+          ],
+          correct: 0,
+          explain: 'Hebat! Ketangguhan (resilience) membuat kita tetap berusaha dan bertahan hingga masa sulit berlalu.'
+        },
+        {
+          q: 'Berdasarkan Fakta Alam, apa perbedaan utama antara angsa dan bebek?',
+          options: [
+            'Bebek berleher jauh lebih panjang daripada angsa',
+            'Angsa tidak bisa berenang di air',
+            'Angsa bertubuh lebih besar, berleher panjang melengkung, dan anak angsa berbulu kelabu',
+            'Bebek dan angsa sama sekali tidak memiliki selaput kaki'
+          ],
+          correct: 2,
+          explain: 'Cerdas! Anak angsa (cygnet) memang lahir dengan bulu abu-abu kecokelatan sebelum tumbuh menjadi angsa putih berleher panjang yang anggun.'
+        },
+        {
+          q: 'Dalam struktur teks narasi (Narrative Text), bagian ketika Si Itik berubah menjadi Angsa Putih yang bahagia disebut...',
+          options: [
+            'Orientation (Pengenalan tokoh dan latar)',
+            'Complication (Munculnya masalah)',
+            'Resolution (Penyelesaian masalah)',
+            'Judul Cerita'
+          ],
+          correct: 2,
+          explain: 'Luar biasa! Resolution adalah bagian penyelesaian konflik dalam cerita narasi, ketika Si Itik menemukan jati dirinya.'
+        }
+      ];
+
+      const LEARNING_CORNER = {
+        moral: [
+          {
+            icon: '🌈',
+            title: 'Menghargai Perbedaan',
+            text: 'Setiap orang memiliki ciri fisik, sifat, dan bakat yang unik. Jangan menilai seseorang hanya dari penampilan luarnya saja.'
+          },
+          {
+            icon: '🤝',
+            title: 'Anti-Perundungan & Empati',
+            text: 'Mengejek teman dapat melukai perasaannya. Gunakan kata-kata yang lembut, dengarkan teman yang sedih, dan jadilah pelindung bagi sesama.'
+          },
+          {
+            icon: '💪',
+            title: 'Ketangguhan (Resilience)',
+            text: 'Seperti musim dingin yang pasti berganti musim semi, setiap kesulitan hidup akan berlalu jika kita tetap sabar dan terus berusaha.'
+          },
+          {
+            icon: '✨',
+            title: 'Percaya Diri & Jati Diri',
+            text: 'Setiap anak memiliki waktu mekarnya sendiri. Kenali potensimu dan banggalah menjadi dirimu sendiri.'
+          }
+        ],
+        sains: [
+          {
+            icon: '🦢',
+            title: 'Anak Angsa Berbulu Kelabu (Cygnet)',
+            text: 'Secara ilmiah, anak angsa putih memang menetas dengan bulu abu-abu! Warna ini berfungsi sebagai kamuflase alami dari predator sebelum berganti menjadi bulu putih saat dewasa.'
+          },
+          {
+            icon: '📏',
+            title: 'Perbandingan Bebek vs Angsa',
+            text: 'Bebek berukuran lebih kecil (sekitar 40-60 cm) berleher pendek dan bersuara "kwek-kwek". Angsa berukuran jauh lebih besar (hingga 150 cm) dengan leher melengkung anggun seperti huruf S.'
+          },
+          {
+            icon: '💧',
+            title: 'Rahasia Bulu Anti-Air',
+            text: 'Baik bebek maupun angsa memiliki kelenjar minyak khusus (uropygial gland) di dekat ekor yang melapisi bulu agar tetap kering dan mengapung di air.'
+          }
+        ],
+        narasi: [
+          {
+            icon: '📖',
+            title: '1. Orientation (Pengenalan)',
+            text: 'Memperkenalkan tokoh (Ibu Bebek, anak bebek kuning, Si Itik Kelabu) dan latar tempat (kolam di musim semi).'
+          },
+          {
+            icon: '⚡',
+            title: '2. Complication (Konflik)',
+            text: 'Si Itik diejek karena berbeda di peternakan lalu pergi mengembara dan berjuang menghadapi musim dingin yang membeku.'
+          },
+          {
+            icon: '🌟',
+            title: '3. Resolution (Penyelesaian)',
+            text: 'Musim semi tiba, Si Itik melihat bayangannya di danau dan menyadari dirinya telah tumbuh menjadi Angsa Putih yang anggun dan diterima kawanan angsa.'
+          },
+          {
+            icon: '💡',
+            title: '4. Coda / Pesan Moral',
+            text: 'Dalam bahasa Inggris (Past Tense), cerita narasi menggunakan kata kerja bentuk lampau (swam, felt, grew) untuk menceritakan kisah yang memberi pelajaran hidup.'
+          }
+        ]
+      };
+
+      /* =====================================================================
+       * 4. GAME STATE
+       * ===================================================================== */
+      const sound = new SoundEngine();
+      const narrator = new VoiceNarrator();
+
+      const state = {
+        started: false,
+        chapter: 1,
+        completedChapters: new Set(),
+        score: 0,
+        empathy: 20,
+        isSwan: false,
+        modalOpen: false,
+        transforming: false,
+        transformTimer: 0,
+
+        // Chapter sub-progress
+        ch1EggsHatched: false,
+        ch1StarsCollected: 0,
+        ch2DialogDone: false,
+        ch3ItemsCollected: 0,
+        ch3ShelterReached: false,
+        ch4Transformed: false,
+        ch4OldSwanMet: false,
+
+        // Quiz state
+        quizIndex: 0,
+        quizCorrect: 0,
+        quizAnswered: false,
+
+        // Controls
+        keys: { up: false, down: false, left: false, right: false },
+        camYaw: 0,
+        camPitch: 0.42,
+        camDist: 10.5,
+        isDragging: false,
+        lastPointerX: 0,
+        lastPointerY: 0,
+
+        // Active nearby interactable
+        activeTarget: null
+      };
+
+      /* =====================================================================
+       * 5. THREE.JS 3D SCENE SETUP
+       * ===================================================================== */
+      const canvas = document.getElementById('game-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x8fd3fe);
+      scene.fog = new THREE.FogExp2(0x8fd3fe, 0.012);
+
+      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.set(0, 8, 16);
+
+      // Lights
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x558b2f, 0.85);
+      hemiLight.position.set(0, 40, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff5d6, 1.05);
+      dirLight.position.set(18, 28, 16);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 85;
+      const d = 32;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0008;
+      scene.add(dirLight);
+
+      // Warm shelter point light (visible in Chapter 3)
+      const shelterLight = new THREE.PointLight(0xff9d3b, 0, 14);
+      shelterLight.position.set(-16, 2.5, -14);
+      scene.add(shelterLight);
+
+      /* =====================================================================
+       * 6. PROCEDURAL 3D WORLD BUILDERS
+       * ===================================================================== */
+      const POND_RADIUS = 11.5;
+      const WORLD_LIMIT = 27;
+
+      // Ground & Shore
+      const groundMat = new THREE.MeshLambertMaterial({ color: 0x6abf69 });
+      const groundGeo = new THREE.RingGeometry(POND_RADIUS - 0.8, 55, 48);
+      const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.y = 0.02;
+      groundMesh.receiveShadow = true;
+      scene.add(groundMesh);
+
+      // Underwater Pond Bed
+      const pondBedMat = new THREE.MeshLambertMaterial({ color: 0x2b6cb0 });
+      const pondBed = new THREE.Mesh(new THREE.CircleGeometry(POND_RADIUS + 0.5, 40), pondBedMat);
+      pondBed.rotation.x = -Math.PI / 2;
+      pondBed.position.y = -0.45;
+      pondBed.receiveShadow = true;
+      scene.add(pondBed);
+
+      // Animated Water Surface
+      const waterMat = new THREE.MeshPhongMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0c4a6e,
+        emissiveIntensity: 0.15,
+        shininess: 95,
+        transparent: true,
+        opacity: 0.82,
+        flatShading: true
+      });
+      const waterGeo = new THREE.CircleGeometry(POND_RADIUS + 0.2, 36);
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.y = -0.05;
+      waterMesh.receiveShadow = true;
+      scene.add(waterMesh);
+
+      // Decorative Shore Stones
+      const rockMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, flatShading: true });
+      for (let i = 0; i < 24; i++) {
+        const angle = (i / 24) * Math.PI * 2 + (Math.random() * 0.15);
+        const rad = POND_RADIUS + 0.3 + Math.random() * 1.1;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + Math.random() * 0.45, 0), rockMat);
+        rock.position.set(Math.cos(angle) * rad, 0.15, Math.sin(angle) * rad);
+        rock.scale.set(1.2, 0.55, 1.0);
+        rock.rotation.y = Math.random() * Math.PI;
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        scene.add(rock);
+      }
+
+      // Lily Pads & Lotus Flowers
+      const lilyPads = [];
+      const lilyMat = new THREE.MeshLambertMaterial({ color: 0x22c55e });
+      const lotusMat = new THREE.MeshLambertMaterial({ color: 0xf472b6 });
+      const lilyCoords = [
+        [4.5, 3.2], [-5.2, 4.1], [6.2, -4.5], [-4.8, -5.8], [1.5, -7.8], [-8.0, 0.5], [8.2, 1.2]
+      ];
+      lilyCoords.forEach(([x, z], idx) => {
+        const group = new THREE.Group();
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 14, 1, false, 0.3, Math.PI * 1.85), lilyMat);
+        pad.receiveShadow = true;
+        group.add(pad);
+        if (idx % 2 === 0) {
+          const flower = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.3, 6), lotusMat);
+          flower.position.y = 0.18;
+          flower.rotation.x = Math.PI;
+          group.add(flower);
+        }
+        group.position.set(x, 0.0, z);
+        group.rotation.y = Math.random() * Math.PI * 2;
+        scene.add(group);
+        lilyPads.push({ mesh: group, phase: Math.random() * Math.PI * 2 });
+      });
+
+      // Reeds around pond
+      const reedStemMat = new THREE.MeshLambertMaterial({ color: 0x4d7c0f });
+      const reedTopMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+      for (let i = 0; i < 28; i++) {
+        const angle = (i / 28) * Math.PI * 2;
+        if (Math.abs(angle - Math.PI * 0.5) < 0.35) continue; // Keep front clear
+        const r = POND_RADIUS + 0.9 + Math.random() * 1.4;
+        const reedGroup = new THREE.Group();
+        const h = 1.2 + Math.random() * 0.9;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, h, 5), reedStemMat);
+        stem.position.y = h / 2;
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.35, 6), reedTopMat);
+        top.position.y = h - 0.15;
+        reedGroup.add(stem, top);
+        reedGroup.position.set(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+        reedGroup.rotation.z = (Math.random() - 0.5) * 0.2;
+        scene.add(reedGroup);
+      }
+
+      // Stylized Trees (color adapts by season)
+      const treeFoliageMeshes = [];
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7c4a2d });
+      const foliageMat = new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true });
+      const blossomMat = new THREE.MeshLambertMaterial({ color: 0xf9a8d4, flatShading: true });
+
+      const treePositions = [
+        [-19, -8], [-22, 4], [-18, 16], [-9, 21], [8, 22], [19, 17],
+        [23, 3], [21, -11], [14, -20], [2, -23], [-10, -22], [-24, -18],
+        [26, -2], [-26, 11], [12, 26], [-15, 25]
+      ];
+      treePositions.forEach(([x, z], idx) => {
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 2.8, 7), trunkMat);
+        trunk.position.y = 1.4;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const isBlossom = idx % 3 === 0;
+        const mat = isBlossom ? blossomMat : foliageMat;
+        const crown1 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 3.2, 7), mat);
+        crown1.position.y = 3.5;
+        crown1.castShadow = true;
+        const crown2 = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.6, 7), mat);
+        crown2.position.y = 5.2;
+        crown2.castShadow = true;
+        tree.add(crown1, crown2);
+
+        const scale = 0.85 + (idx % 4) * 0.15;
+        tree.scale.setScalar(scale);
+        tree.position.set(x, 0, z);
+        scene.add(tree);
+        treeFoliageMeshes.push({ crown1, crown2, isBlossom });
+      });
+
+      // Clouds
+      const clouds = [];
+      const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+      for (let i = 0; i < 8; i++) {
+        const cloud = new THREE.Group();
+        for (let j = 0; j < 4; j++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(1.4 + Math.random() * 0.8, 8, 8), cloudMat);
+          puff.position.set((j - 1.5) * 1.3, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.8);
+          cloud.add(puff);
+        }
+        cloud.position.set((Math.random() - 0.5) * 70, 18 + Math.random() * 6, (Math.random() - 0.5) * 60);
+        scene.add(cloud);
+        clouds.push(cloud);
+      }
+
+      // Farmyard Props (Visible in Chapter 2)
+      const farmGroup = new THREE.Group();
+      const fenceMat = new THREE.MeshLambertMaterial({ color: 0xb45309 });
+      for (let i = 0; i < 6; i++) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.5, 0.25), fenceMat);
+        post.position.set(12 + i * 2.2, 0.75, -13);
+        post.castShadow = true;
+        farmGroup.add(post);
+      }
+      const rail1 = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.18, 0.14), fenceMat);
+      rail1.position.set(17.5, 1.15, -13);
+      const rail2 = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.18, 0.14), fenceMat);
+      rail2.position.set(17.5, 0.55, -13);
+      farmGroup.add(rail1, rail2);
+
+      // Hay bale
+      const hayMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+      const hay = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.5, 12), hayMat);
+      hay.rotation.z = Math.PI / 2;
+      hay.position.set(19.5, 1.1, -10.5);
+      hay.castShadow = true;
+      farmGroup.add(hay);
+      scene.add(farmGroup);
+
+      // Cozy Winter Shelter Cabin (Visible in Chapter 3)
+      const shelterGroup = new THREE.Group();
+      const cabinWall = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.8, 3.6), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+      cabinWall.position.y = 1.4;
+      cabinWall.castShadow = true;
+      const cabinRoof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 2.2, 4), new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }));
+      cabinRoof.position.y = 3.8;
+      cabinRoof.rotation.y = Math.PI / 4;
+      cabinRoof.castShadow = true;
+      const cabinDoor = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.15), new THREE.MeshLambertMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.6 }));
+      cabinDoor.position.set(0, 0.9, 1.8);
+      shelterGroup.add(cabinWall, cabinRoof, cabinDoor);
+      shelterGroup.position.set(-16, 0, -14);
+      shelterGroup.rotation.y = Math.PI * 0.25;
+      shelterGroup.visible = false;
+      scene.add(shelterGroup);
+
+      // Nest & Eggs (Chapter 1)
+      const nestGroup = new THREE.Group();
+      const nestBase = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.45, 8, 18), new THREE.MeshLambertMaterial({ color: 0xa16207 }));
+      nestBase.rotation.x = Math.PI / 2;
+      nestBase.position.y = 0.25;
+      nestBase.castShadow = true;
+      nestGroup.add(nestBase);
+
+      const eggs = [];
+      const eggCoords = [[-0.45, 0.35], [0.45, 0.35], [0, -0.45], [0.1, 0.15]];
+      eggCoords.forEach(([ex, ez], idx) => {
+        const isBigGrey = idx === 3;
+        const eggMat = new THREE.MeshLambertMaterial({ color: isBigGrey ? 0xd1d5db : 0xfef3c7 });
+        const egg = new THREE.Mesh(new THREE.SphereGeometry(isBigGrey ? 0.38 : 0.28, 12, 12), eggMat);
+        egg.scale.set(1, 1.35, 1);
+        egg.position.set(ex, 0.45, ez);
+        egg.castShadow = true;
+        nestGroup.add(egg);
+        eggs.push(egg);
+      });
+      nestGroup.position.set(0, 0, 14.5);
+      scene.add(nestGroup);
+
+      /* =====================================================================
+       * 7. PROCEDURAL 3D CHARACTERS (Duckling, Swan, NPCs)
+       * ===================================================================== */
+      function createDucklingModel(bodyColor = 0x9ca3af, scale = 1.0) {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshLambertMaterial({ color: bodyColor });
+        const beakMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+        const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+        // Body
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 14), bodyMat);
+        body.scale.set(0.95, 0.85, 1.2);
+        body.position.y = 0.62;
+        body.castShadow = true;
+        group.add(body);
+
+        // Tail
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.5, 8), bodyMat);
+        tail.position.set(0, 0.78, -0.78);
+        tail.rotation.x = -Math.PI * 0.35;
+        group.add(tail);
+
+        // Head
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 14), bodyMat);
+        head.position.set(0, 1.25, 0.42);
+        head.castShadow = true;
+        group.add(head);
+
+        // Cute tuft
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 6), bodyMat);
+        tuft.position.set(0, 1.72, 0.4);
+        tuft.rotation.x = -0.25;
+        group.add(tuft);
+
+        // Beak
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 8), beakMat);
+        beak.rotation.x = Math.PI / 2;
+        beak.scale.set(1.1, 1, 0.55);
+        beak.position.set(0, 1.18, 0.92);
+        group.add(beak);
+
+        // Eyes
+        [-0.2, 0.2].forEach(ex => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), eyeMat);
+          eye.position.set(ex, 1.33, 0.78);
+          const shine = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), shineMat);
+          shine.position.set(ex * 1.05, 1.36, 0.84);
+          group.add(eye, shine);
+        });
+
+        // Wings
+        const leftWing = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 10), bodyMat);
+        leftWing.scale.set(0.35, 0.65, 1.15);
+        leftWing.position.set(-0.62, 0.7, -0.05);
+        leftWing.castShadow = true;
+
+        const rightWing = leftWing.clone();
+        rightWing.position.x = 0.62;
+        group.add(leftWing, rightWing);
+
+        // Feet
+        const leftFoot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.34), beakMat);
+        leftFoot.position.set(-0.26, 0.06, 0.05);
+        const rightFoot = leftFoot.clone();
+        rightFoot.position.x = 0.26;
+        group.add(leftFoot, rightFoot);
+
+        group.scale.setScalar(scale);
+        group.userData = { leftWing, rightWing, leftFoot, rightFoot, head };
+        return group;
+      }
+
+      function createSwanModel(scale = 1.0) {
+        const group = new THREE.Group();
+        const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xfff7ed, emissiveIntensity: 0.12 });
+        const beakMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+        const blackMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+
+        // Sleek Swan Body
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 18, 16), whiteMat);
+        body.scale.set(0.88, 0.78, 1.45);
+        body.position.y = 0.72;
+        body.castShadow = true;
+        group.add(body);
+
+        // Graceful Tail
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.85, 8), whiteMat);
+        tail.position.set(0, 0.95, -1.25);
+        tail.rotation.x = -Math.PI * 0.38;
+        group.add(tail);
+
+        // Curved S-Neck
+        const neckPts = [
+          [0, 1.05, 0.82],
+          [0, 1.45, 0.98],
+          [0, 1.88, 0.88],
+          [0, 2.25, 0.95]
+        ];
+        neckPts.forEach(([nx, ny, nz], idx) => {
+          const seg = new THREE.Mesh(new THREE.SphereGeometry(0.22 - idx * 0.015, 12, 12), whiteMat);
+          seg.scale.set(0.9, 1.35, 0.9);
+          seg.position.set(nx, ny, nz);
+          seg.castShadow = true;
+          group.add(seg);
+        });
+
+        // Swan Head
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), whiteMat);
+        head.scale.set(0.9, 0.9, 1.15);
+        head.position.set(0, 2.48, 1.08);
+        head.castShadow = true;
+        group.add(head);
+
+        // Beak + black knob
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 8), beakMat);
+        beak.rotation.x = Math.PI / 2;
+        beak.position.set(0, 2.42, 1.48);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), blackMat);
+        knob.position.set(0, 2.52, 1.34);
+        group.add(beak, knob);
+
+        // Eyes
+        [-0.16, 0.16].forEach(ex => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), blackMat);
+          eye.position.set(ex, 2.54, 1.28);
+          group.add(eye);
+        });
+
+        // Majestic Layered Wings
+        const leftWing = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 12), whiteMat);
+        leftWing.scale.set(0.28, 0.72, 1.45);
+        leftWing.position.set(-0.72, 1.02, -0.15);
+        leftWing.rotation.z = 0.25;
+        leftWing.castShadow = true;
+
+        const rightWing = leftWing.clone();
+        rightWing.position.x = 0.72;
+        rightWing.rotation.z = -0.25;
+        group.add(leftWing, rightWing);
+
+        // Feet
+        const leftFoot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.4), blackMat);
+        leftFoot.position.set(-0.3, 0.05, 0.0);
+        const rightFoot = leftFoot.clone();
+        rightFoot.position.x = 0.3;
+        group.add(leftFoot, rightFoot);
+
+        // Subtle golden crown/halo sparkle for magical feel
+        const crown = new THREE.Mesh(
+          new THREE.TorusGeometry(0.18, 0.035, 8, 16),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+        );
+        crown.rotation.x = Math.PI / 2;
+        crown.position.set(0, 2.86, 1.05);
+        group.add(crown);
+
+        group.scale.setScalar(scale);
+        group.userData = { leftWing, rightWing, leftFoot, rightFoot, head };
+        return group;
+      }
+
+      function createRoosterModel() {
+        const group = createDucklingModel(0xdc2626, 1.15);
+        const comb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.32, 0.38), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+        comb.position.set(0, 1.72, 0.45);
+        group.add(comb);
+        return group;
+      }
+
+      // Player Container
+      const playerGroup = new THREE.Group();
+      const ducklingMesh = createDucklingModel(0x9ca3af, 1.0);
+      const swanMesh = createSwanModel(1.0);
+      swanMesh.visible = false;
+      playerGroup.add(ducklingMesh, swanMesh);
+      playerGroup.position.set(0, 0, 17.5);
+      scene.add(playerGroup);
+
+      // Swim Ripple Ring under Player
+      const rippleMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+      const rippleRing = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.85, 24), rippleMat);
+      rippleRing.rotation.x = -Math.PI / 2;
+      rippleRing.position.y = 0.03;
+      rippleRing.visible = false;
+      scene.add(rippleRing);
+
+      // NPCs
+      const motherDuck = createDucklingModel(0xd97706, 1.35);
+      motherDuck.position.set(-2.6, 0, 14.5);
+      motherDuck.rotation.y = Math.PI * 0.4;
+      scene.add(motherDuck);
+
+      const yellowDucklings = [];
+      for (let i = 0; i < 3; i++) {
+        const yd = createDucklingModel(0xfacc15, 0.65);
+        yd.position.set(-3.8 + i * 1.1, 0, 13.0 - (i % 2) * 0.8);
+        yd.visible = false; // Appear after hatching!
+        scene.add(yd);
+        yellowDucklings.push(yd);
+      }
+
+      const teasingRooster = createRoosterModel();
+      teasingRooster.position.set(14.5, 0, -9.5);
+      teasingRooster.rotation.y = -Math.PI * 0.65;
+      teasingRooster.visible = false;
+      scene.add(teasingRooster);
+
+      const teasingGoose = createDucklingModel(0xfef08a, 1.25);
+      teasingGoose.position.set(16.8, 0, -8.2);
+      teasingGoose.rotation.y = -Math.PI * 0.75;
+      teasingGoose.visible = false;
+      scene.add(teasingGoose);
+
+      const oldSwan = createSwanModel(1.15);
+      oldSwan.position.set(-5.5, -0.1, -4.5);
+      oldSwan.rotation.y = Math.PI * 0.25;
+      oldSwan.visible = false;
+      scene.add(oldSwan);
+
+      /* =====================================================================
+       * 8. WEATHER & MAGICAL PARTICLES + 3D OBJECTIVE MARKERS
+       * ===================================================================== */
+      const PARTICLE_COUNT = 260;
+      const particleGeo = new THREE.BufferGeometry();
+      const particlePos = new Float32Array(PARTICLE_COUNT * 3);
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        particlePos[i * 3] = (Math.random() - 0.5) * 60;
+        particlePos[i * 3 + 1] = Math.random() * 20;
+        particlePos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+      }
+      particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
+      const particleMat = new THREE.PointsMaterial({ color: 0xffb7c5, size: 0.35, transparent: true, opacity: 0.85 });
+      const weatherParticles = new THREE.Points(particleGeo, particleMat);
+      scene.add(weatherParticles);
+
+      // Magical Transformation Burst Particles
+      const MAGIC_COUNT = 80;
+      const magicGeo = new THREE.BufferGeometry();
+      const magicPos = new Float32Array(MAGIC_COUNT * 3);
+      magicGeo.setAttribute('position', new THREE.BufferAttribute(magicPos, 3));
+      const magicMat = new THREE.PointsMaterial({ color: 0xfde047, size: 0.45, transparent: true, opacity: 0.95 });
+      const magicParticles = new THREE.Points(magicGeo, magicMat);
+      magicParticles.visible = false;
+      scene.add(magicParticles);
+
+      // Glowing Objective Beacon Helper
+      function createObjectiveBeacon(colorHex = 0xf59e0b) {
+        const group = new THREE.Group();
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(1.1, 1.5, 24),
+          new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.08;
+
+        const beam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 0.85, 6.5, 12, 1, true),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+        );
+        beam.position.y = 3.25;
+
+        const arrow = new THREE.Mesh(
+          new THREE.ConeGeometry(0.45, 0.9, 6),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        arrow.rotation.x = Math.PI;
+        arrow.position.y = 3.4;
+
+        group.add(ring, beam, arrow);
+        group.userData = { ring, arrow };
+        return group;
+      }
+
+      const mainBeacon = createObjectiveBeacon(0xf59e0b);
+      scene.add(mainBeacon);
+
+      // Dynamic Collectibles Array
+      const collectiblesGroup = new THREE.Group();
+      scene.add(collectiblesGroup);
+      let activeCollectibles = [];
+
+      function clearCollectibles() {
+        while (collectiblesGroup.children.length > 0) {
+          collectiblesGroup.remove(collectiblesGroup.children[0]);
+        }
+        activeCollectibles = [];
+      }
+
+      function spawnStarCollectibles() {
+        clearCollectibles();
+        const coords = [
+          [6.5, 0.8, 3.5],
+          [-6.8, 0.8, 1.5],
+          [0.5, 0.8, -6.5]
+        ];
+        coords.forEach(([x, y, z], idx) => {
+          const g = new THREE.Group();
+          const star = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.65, 0),
+            new THREE.MeshLambertMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.5 })
+          );
+          const halo = new THREE.Mesh(
+            new THREE.RingGeometry(0.8, 1.05, 20),
+            new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+          );
+          halo.rotation.x = -Math.PI / 2;
+          halo.position.y = -0.6;
+          g.add(star, halo);
+          g.position.set(x, y, z);
+          collectiblesGroup.add(g);
+          activeCollectibles.push({ mesh: g, star, collected: false, type: 'star', index: idx });
+        });
+      }
+
+      function spawnWinterCollectibles() {
+        clearCollectibles();
+        const coords = [
+          [14.5, 0.7, 7.5],
+          [-15.5, 0.7, 8.5],
+          [5.0, 0.7, -15.5]
+        ];
+        coords.forEach(([x, y, z], idx) => {
+          const g = new THREE.Group();
+          // Warm twig + glowing red berries
+          const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 1.2, 6), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+          twig.rotation.z = Math.PI / 3;
+          const berry1 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), new THREE.MeshLambertMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.5 }));
+          berry1.position.set(0.25, 0.2, 0.1);
+          const berry2 = berry1.clone();
+          berry2.position.set(-0.2, 0.15, -0.15);
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.8, 1.05, 18),
+            new THREE.MeshBasicMaterial({ color: 0xfb923c, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.y = -0.55;
+          g.add(twig, berry1, berry2, ring);
+          g.position.set(x, y, z);
+          collectiblesGroup.add(g);
+          activeCollectibles.push({ mesh: g, star: berry1, collected: false, type: 'winter', index: idx });
+        });
+      }
+
+      /* =====================================================================
+       * 9. ENVIRONMENT SEASON SWITCHER & CHAPTER LOADER
+       * ===================================================================== */
+      function applySeasonVisuals(chapter) {
+        if (chapter === 1) {
+          scene.background.setHex(0x8fd3fe);
+          scene.fog.color.setHex(0x8fd3fe);
+          scene.fog.density = 0.011;
+          groundMat.color.setHex(0x6abf69);
+          waterMat.color.setHex(0x38bdf8);
+          waterMat.opacity = 0.82;
+          foliageMat.color.setHex(0x2e7d32);
+          blossomMat.color.setHex(0xf9a8d4);
+          particleMat.color.setHex(0xffb7c5);
+          particleMat.size = 0.34;
+          shelterLight.intensity = 0;
+          dirLight.color.setHex(0xfff5d6);
+          dirLight.intensity = 1.05;
+          sound.bgmMode = 'spring';
+        } else if (chapter === 2) {
+          scene.background.setHex(0xbae6fd);
+          scene.fog.color.setHex(0xdbeafe);
+          scene.fog.density = 0.01;
+          groundMat.color.setHex(0x84cc16);
+          waterMat.color.setHex(0x38bdf8);
+          waterMat.opacity = 0.84;
+          foliageMat.color.setHex(0x4d7c0f);
+          blossomMat.color.setHex(0xfde047);
+          particleMat.color.setHex(0xfef08a);
+          particleMat.size = 0.28;
+          shelterLight.intensity = 0;
+          dirLight.color.setHex(0xffe8a3);
+          dirLight.intensity = 1.12;
+          sound.bgmMode = 'spring';
+        } else if (chapter === 3) {
+          scene.background.setHex(0xcbd5e1);
+          scene.fog.color.setHex(0xdbeafe);
+          scene.fog.density = 0.018;
+          groundMat.color.setHex(0xf1f5f9);
+          waterMat.color.setHex(0x93c5fd);
+          waterMat.opacity = 0.92;
+          foliageMat.color.setHex(0x64748b);
+          blossomMat.color.setHex(0xe2e8f0);
+          particleMat.color.setHex(0xffffff);
+          particleMat.size = 0.42;
+          shelterLight.intensity = 2.6;
+          dirLight.color.setHex(0xe0f2fe);
+          dirLight.intensity = 0.85;
+          sound.bgmMode = 'winter';
+        } else {
+          // Chapter 4 & 5: Magical Blooming Spring
+          scene.background.setHex(0xfde68a);
+          scene.fog.color.setHex(0xfef3c7);
+          scene.fog.density = 0.009;
+          groundMat.color.setHex(0x4ade80);
+          waterMat.color.setHex(0x22d3ee);
+          waterMat.opacity = 0.82;
+          foliageMat.color.setHex(0x16a34a);
+          blossomMat.color.setHex(0xf472b6);
+          particleMat.color.setHex(0xfbcfe8);
+          particleMat.size = 0.4;
+          shelterLight.intensity = 0;
+          dirLight.color.setHex(0xffedd5);
+          dirLight.intensity = 1.15;
+          sound.bgmMode = 'magic';
+        }
+      }
+
+      function setPlayerForm(isSwan) {
+        state.isSwan = isSwan;
+        ducklingMesh.visible = !isSwan;
+        swanMesh.visible = isSwan;
+      }
+
+      function loadChapter(chNum, showIntro = true) {
+        state.chapter = chNum;
+        state.activeTarget = null;
+        clearCollectibles();
+        applySeasonVisuals(chNum);
+
+        // Visibility defaults
+        nestGroup.visible = (chNum === 1);
+        motherDuck.visible = (chNum === 1);
+        yellowDucklings.forEach(yd => yd.visible = (chNum === 1 && state.ch1EggsHatched));
+        farmGroup.visible = (chNum === 2);
+        teasingRooster.visible = (chNum === 2);
+        teasingGoose.visible = (chNum === 2);
+        shelterGroup.visible = (chNum === 3);
+        oldSwan.visible = (chNum >= 4);
+
+        if (chNum === 1) {
+          setPlayerForm(false);
+          playerGroup.position.set(0, 0, 17.8);
+          playerGroup.rotation.y = Math.PI;
+          if (!state.ch1EggsHatched) {
+            eggs.forEach(e => e.visible = true);
+            mainBeacon.visible = true;
+            mainBeacon.position.set(0, 0, 14.5);
+            updateHUD('Dekati sarang bercahaya & tekan E untuk menetaskan telur!', 'Musim semi tiba di tepi kolam! Dekati sarang Ibu Bebek untuk memulai cerita.');
+          } else if (state.ch1StarsCollected < 3) {
+            eggs.forEach(e => e.visible = false);
+            spawnStarCollectibles();
+            mainBeacon.visible = false;
+            updateHUD(`Berenang & kumpulkan Bintang Pengetahuan (${state.ch1StarsCollected}/3)`, 'Ayo berenang ke kolam dan kumpulkan 3 Bintang Pengetahuan!');
+          } else {
+            mainBeacon.visible = false;
+            updateHUD('Bab 1 Selesai! Lanjut ke Bab 2 melalui Peta Storyboard.', 'Hebat! Kamu telah menyelesaikan Bab 1.');
+          }
+          if (showIntro) {
+            narrator.speak('Bab satu: Penetasan di Tepi Kolam. Dekati sarang bercahaya dan tekan tombol Aksi untuk menetaskan telur.');
+          }
+        } else if (chNum === 2) {
+          setPlayerForm(false);
+          playerGroup.position.set(5, 0, -14.5);
+          playerGroup.rotation.y = Math.PI * 0.4;
+          mainBeacon.visible = !state.ch2DialogDone;
+          mainBeacon.position.set(15.2, 0, -9.0);
+          updateHUD('Temui hewan peternakan di dekat pagar kayu & tekan E.', 'Si Itik berjalan ke peternakan. Namun, Ayam Jago dan Angsa Peternakan tampak menatapnya heran...');
+          if (showIntro) {
+            narrator.speak('Bab dua: Ujian di Peternakan. Temui Ayam Jago di dekat pagar kayu untuk belajar tentang empati dan anti perundungan.');
+          }
+        } else if (chNum === 3) {
+          setPlayerForm(false);
+          playerGroup.position.set(0, 0, 16.5);
+          playerGroup.rotation.y = Math.PI;
+          if (state.ch3ItemsCollected < 3) {
+            spawnWinterCollectibles();
+            mainBeacon.visible = false;
+            updateHUD(`Kumpulkan ranting & beri hangat di salju (${state.ch3ItemsCollected}/3)`, 'Musim dingin yang membeku telah tiba! Kumpulkan 3 ranting beri hangat sebelum menuju pondok.');
+          } else {
+            mainBeacon.visible = true;
+            mainBeacon.position.set(-14.5, 0, -12.5);
+            updateHUD('Menuju Pondok Hangat bercahaya & tekan E!', 'Semua ranting terkumpul! Cepat menuju pondok kayu hangat yang bercahaya.');
+          }
+          if (showIntro) {
+            narrator.speak('Bab tiga: Bertahan di Musim Dingin. Kumpulkan tiga ranting beri hangat di salju lalu capai pondok hangat.');
+          }
+        } else if (chNum === 4) {
+          setPlayerForm(state.ch4Transformed);
+          playerGroup.position.set(0, 0, 14.2);
+          playerGroup.rotation.y = Math.PI;
+          mainBeacon.visible = true;
+          if (!state.ch4Transformed) {
+            mainBeacon.position.set(0, 0, 0);
+            updateHUD('Berenang ke tengah danau bercahaya untuk melihat bayanganmu!', 'Musim semi kembali mekar! Berenanglah ke titik cermin air berkilau di tengah danau.');
+            if (showIntro) {
+              narrator.speak('Bab empat: Keajaiban Musim Semi. Berenanglah ke tengah danau bercahaya untuk melihat bayanganmu di air.');
+            }
+          } else {
+            mainBeacon.position.set(-5.5, 0, -4.5);
+            updateHUD('Temui Angsa Tua Bijaksana & tekan E untuk lanjut ke Kuis!', 'Kamu telah berubah menjadi Angsa Putih yang anggun! Temui Angsa Tua Bijaksana.');
+          }
+        } else if (chNum === 5) {
+          setPlayerForm(true);
+          playerGroup.position.set(2.5, 0, 2.5);
+          mainBeacon.visible = false;
+          updateHUD('Selesaikan Kuis & Refleksi Pembelajaran (5 Pertanyaan)', 'Saatnya menguji pemahamanmu tentang kisah, empati, dan fakta alam bebek serta angsa!');
+          openQuizModal();
+        }
+
+        updateStatsHUD();
+      }
+
+      /* =====================================================================
+       * 10. UI HELPERS, MODALS, DIALOGUES & QUIZ
+       * ===================================================================== */
+      const elHud = document.getElementById('game-hud');
+      const elTitleScreen = document.getElementById('title-screen');
+      const elToast = document.getElementById('toast-banner');
+      const elInteractPrompt = document.getElementById('btn-interact-prompt');
+      let toastTimeout = null;
+
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => elToast.classList.add('hidden'), 3200);
+      }
+
+      function updateHUD(objectiveText, subtitleText) {
+        const ch = CHAPTERS[state.chapter - 1];
+        document.getElementById('hud-chapter-badge').textContent = `Bab ${ch.id} / 5`;
+        document.getElementById('hud-chapter-title').textContent = ch.title;
+        document.getElementById('hud-objective-text').textContent = objectiveText;
+        if (subtitleText) {
+          document.getElementById('subtitle-text').textContent = subtitleText;
+        }
+        const pct = Math.min(100, Math.round(((state.completedChapters.size) / 5) * 100));
+        document.getElementById('hud-progress-bar').style.width = `${Math.max(12, pct)}%`;
+      }
+
+      function updateStatsHUD() {
+        document.getElementById('hud-score').textContent = state.score;
+        document.getElementById('hud-empathy').textContent = `${Math.min(100, state.empathy)}%`;
+      }
+
+      function addReward(points, empathyGain = 0) {
+        state.score += points;
+        state.empathy = Math.min(100, state.empathy + empathyGain);
+        updateStatsHUD();
+      }
+
+      // Story Modal Controller
+      const elStoryModal = document.getElementById('story-modal');
+      let currentModalSpeakText = '';
+
+      function openStoryModal({ icon, tag, title, body, lesson, actions }) {
+        state.modalOpen = true;
+        document.getElementById('story-modal-icon').textContent = icon || '📖';
+        document.getElementById('story-modal-tag').textContent = tag || 'Kisah Interaktif';
+        document.getElementById('story-modal-title').textContent = title;
+        document.getElementById('story-modal-body').textContent = body;
+
+        const lessonBox = document.getElementById('story-modal-lesson');
+        if (lesson) {
+          lessonBox.classList.remove('hidden');
+          document.getElementById('story-modal-lesson-text').textContent = lesson;
+        } else {
+          lessonBox.classList.add('hidden');
+        }
+
+        const actionsWrap = document.getElementById('story-modal-actions');
+        actionsWrap.innerHTML = '';
+        actions.forEach(act => {
+          const btn = document.createElement('button');
+          btn.className = `btn-story w-full py-3 px-4 rounded-2xl font-bold text-sm sm:text-base text-left sm:text-center ${act.style || 'bg-gradient-to-b from-amber-400 to-orange-500 text-white'}`;
+          btn.textContent = act.label;
+          btn.onclick = () => {
+            sound.playButtonClick();
+            closeStoryModal();
+            if (act.onClick) act.onClick();
+          };
+          actionsWrap.appendChild(btn);
+        });
+
+        currentModalSpeakText = `${title}. ${body} ${lesson ? 'Nilai pembelajaran: ' + lesson : ''}`;
+        elStoryModal.classList.remove('hidden');
+        elStoryModal.classList.add('flex');
+        narrator.speak(currentModalSpeakText);
+      }
+
+      function closeStoryModal() {
+        state.modalOpen = false;
+        elStoryModal.classList.add('hidden');
+        elStoryModal.classList.remove('flex');
+        narrator.stop();
+      }
+
+      // Chapter 1: Hatch Nest Interaction
+      function triggerHatchEggs() {
+        sound.playEggCrack();
+        state.ch1EggsHatched = true;
+        eggs.forEach(e => e.visible = false);
+        yellowDucklings.forEach(yd => yd.visible = true);
+        addReward(50, 10);
+        spawnStarCollectibles();
+        mainBeacon.visible = false;
+
+        openStoryModal({
+          icon: '🐣',
+          tag: 'Bab 1 • Penetasan',
+          title: 'Telur-Telur Menetas!',
+          body: 'Tiga anak bebek kuning yang mungil menetas lebih dulu. Lalu, telur terbesar retak dan keluarlah Si Itik Kelabu yang lebih besar! Ibu Bebek tersenyum hangat: "Walau bulumu kelabu, kamu tetap anak yang istimewa."',
+          lesson: 'Menghargai Perbedaan: Setiap makhluk hidup lahir dengan keunikan masing-masing.',
+          actions: [
+            {
+              label: '⭐ Ayo Berenang & Kumpulkan 3 Bintang Pengetahuan!',
+              onClick: () => {
+                updateHUD('Berenang di kolam & kumpulkan Bintang Pengetahuan (0/3)', 'Arahkan Si Itik ke dalam kolam untuk mengambil 3 Bintang Pengetahuan bercahaya!');
+              }
+            }
+          ]
+        });
+      }
+
+      // Chapter 2: Branching Empathy Dialogue
+      function triggerFarmDialogueStep1() {
+        sound.playQuack(false);
+        openStoryModal({
+          icon: '🐓',
+          tag: 'Bab 2 • Dialog Interaktif (1/2)',
+          title: 'Ejekan di Peternakan',
+          body: 'Ayam Jago berkokok keras: "Haha! Lihat itik abu-abu aneh itu! Lehernya panjang dan bulunya tidak kuning seperti bebek lain. Pergi sana!" Bagaimana respon terbaik Si Itik?',
+          actions: [
+            {
+              label: '💬 A. Menjawab dengan tenang: "Berbeda itu tidak salah. Semua makhluk punya keunikan."',
+              style: 'bg-gradient-to-b from-emerald-400 to-teal-600 text-white',
+              onClick: () => {
+                sound.playChime();
+                addReward(60, 20);
+                triggerFarmDialogueStep2(true);
+              }
+            },
+            {
+              label: '😠 B. Membalas mengejek Ayam Jago agar ia merasa kesal juga.',
+              style: 'bg-gradient-to-b from-amber-400 to-orange-500 text-white',
+              onClick: () => {
+                sound.playQuizTone(false);
+                addReward(20, 5);
+                triggerFarmDialogueStep2(false);
+              }
+            }
+          ]
+        });
+      }
+
+      function triggerFarmDialogueStep2(wasEmpathetic) {
+        openStoryModal({
+          icon: '🤝',
+          tag: 'Bab 2 • Refleksi Anti-Perundungan (2/2)',
+          title: wasEmpathetic ? 'Respon Penuh Percaya Diri!' : 'Mari Berpikir Sejenak...',
+          body: wasEmpathetic
+            ? 'Luar biasa! Membalas ejekan dengan kata-kata tenang dan tegas menunjukkan keberanian tanpa menyakiti orang lain. Meski hewan peternakan belum mengerti, Si Itik memilih pergi mencari tempat yang lebih ramah.'
+            : 'Membalas ejekan dengan amarah justru membuat pertengkaran makin besar. Ingat ya, kita bisa menolak perundungan dengan tegas namun tetap sopan, lalu mencari teman yang saling menghargai.',
+          lesson: 'Anti-Perundungan & Empati: Tolak ejekan dengan tenang, jangan ikut merundung, dan jaga perasaan sesama.',
+          actions: [
+            {
+              label: '❄️ Lanjut ke Bab 3: Bertahan di Musim Dingin ➔',
+              style: 'bg-gradient-to-b from-sky-400 to-blue-600 text-white',
+              onClick: () => {
+                state.ch2DialogDone = true;
+                state.completedChapters.add(2);
+                loadChapter(3, true);
+              }
+            }
+          ]
+        });
+      }
+
+      // Chapter 3: Cozy Shelter Reached
+      function triggerShelterReached() {
+        sound.playChime();
+        state.ch3ShelterReached = true;
+        state.completedChapters.add(3);
+        addReward(80, 20);
+
+        openStoryModal({
+          icon: '🏡',
+          tag: 'Bab 3 • Ketangguhan',
+          title: 'Berhasil Melewati Musim Dingin!',
+          body: 'Dengan ranting dan buah beri hangat yang kamu kumpulkan, Si Itik akhirnya tiba di pondok kayu yang hangat. Meski badai salju terasa berat, ia tidak pernah menyerah hingga fajar musim semi datang.',
+          lesson: 'Ketangguhan (Resilience): Kesabaran dan usaha pantang menyerah akan membawamu melewati masa-masa sulit.',
+          actions: [
+            {
+              label: '🌸 Lanjut ke Bab 4: Keajaiban Musim Semi ➔',
+              style: 'bg-gradient-to-b from-pink-400 to-rose-500 text-white',
+              onClick: () => loadChapter(4, true)
+            }
+          ]
+        });
+      }
+
+      // Chapter 4: Magical 3D Transformation!
+      function triggerSwanTransformation() {
+        if (state.transforming || state.ch4Transformed) return;
+        state.transforming = true;
+        state.transformTimer = 0;
+        sound.playTransformFanfare();
+        magicParticles.visible = true;
+        showToast('✨ Keajaiban Musim Semi! Si Itik sedang bertransformasi...');
+        narrator.speak('Lihatlah bayangan di air danau! Bulu kelabu itu berubah menjadi sayap putih berkilau!');
+      }
+
+      function finishSwanTransformation() {
+        state.transforming = false;
+        state.ch4Transformed = true;
+        magicParticles.visible = false;
+        setPlayerForm(true);
+        addReward(100, 20);
+        mainBeacon.position.set(-5.5, 0, -4.5);
+
+        openStoryModal({
+          icon: '🦢',
+          tag: 'Bab 4 • Transformasi Ajaib',
+          title: 'Ternyata Aku Seekor Angsa Putih!',
+          body: 'Di permukaan danau yang bening, Si Itik melihat sosok Angsa Putih berleher panjang yang sangat anggun! Ia bukan "itik buruk rupa", melainkan anak angsa yang baru saja mekar dewasa.',
+          lesson: 'Percaya Diri: Jangan pernah meremehkan dirimu sendiri. Setiap anak memiliki waktu bersinarnya masing-masing.',
+          actions: [
+            {
+              label: '🦢 Temui Angsa Tua Bijaksana di Danau',
+              style: 'bg-gradient-to-b from-amber-400 to-orange-500 text-white',
+              onClick: () => {
+                updateHUD('Berenang menemui Angsa Tua Bijaksana & tekan E!', 'Angsa Tua Bijaksana melambaikan sayap menyambutmu di danau!');
+              }
+            }
+          ]
+        });
+      }
+
+      function triggerOldSwanGreeting() {
+        sound.playQuack(true);
+        state.ch4OldSwanMet = true;
+        state.completedChapters.add(4);
+        addReward(50, 10);
+
+        openStoryModal({
+          icon: '👑',
+          tag: 'Bab 4 • Sambutan Kawanan Angsa',
+          title: 'Selamat Datang di Rumahmu, Angsa Muda!',
+          body: 'Angsa Tua Bijaksana berkata: "Kebaikan hatimu saat menghadapi ejekan dan ketangguhanmu di musim dingin membuatmu jauh lebih indah daripada sekadar bulu putihmu. Sekarang, mari uji pengetahuanmu di Bab 5!"',
+          lesson: 'Keindahan sejati terpancar dari hati yang rendah hati, ramah, dan penuh empati.',
+          actions: [
+            {
+              label: '🏆 Mulai Bab 5: Kuis & Lencana Penyelesaian ➔',
+              style: 'bg-gradient-to-b from-purple-500 to-indigo-600 text-white',
+              onClick: () => loadChapter(5, false)
+            }
+          ]
+        });
+      }
+
+      /* =====================================================================
+       * 11. STORYBOARD FLOWCHART & POJOK BELAJAR MODALS
+       * ===================================================================== */
+      const elStoryboardModal = document.getElementById('storyboard-modal');
+      function openStoryboardModal() {
+        state.modalOpen = true;
+        const wrap = document.getElementById('storyboard-nodes');
+        wrap.innerHTML = '';
+
+        CHAPTERS.forEach((ch, idx) => {
+          const isDone = state.completedChapters.has(ch.id);
+          const isCurrent = state.chapter === ch.id && state.started;
+          const card = document.createElement('button');
+          card.className = `text-left p-3.5 rounded-2xl border-2 transition transform hover:-translate-y-1 flex flex-col justify-between relative ${
+            isCurrent
+              ? 'bg-amber-50 border-amber-400 shadow-md ring-2 ring-amber-300'
+              : isDone
+                ? 'bg-emerald-50 border-emerald-300'
+                : 'bg-white/80 border-slate-200 hover:border-sky-300'
+          }`;
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-2xl">${ch.icon}</span>
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
+                  isDone ? 'bg-emerald-500 text-white' : isCurrent ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600'
+                }">${isDone ? '✓ Selesai' : isCurrent ? '● Aktif' : 'Bab ' + ch.id}</span>
+              </div>
+              <div class="font-display font-bold text-slate-800 text-sm leading-tight mb-1">${ch.id}. ${ch.shortTitle}</div>
+              <div class="text-[11px] font-extrabold text-sky-700 mb-1">${ch.theme}</div>
+              <p class="text-[11px] text-slate-600 font-semibold leading-snug">${ch.desc}</p>
+            </div>
+            <div class="mt-2.5 text-[11px] font-extrabold text-amber-700">▶ Buka Adegan 3D</div>
+          `;
+
+          card.onclick = () => {
+            sound.playButtonClick();
+            closeStoryboardModal();
+            if (!state.started) startGameFlow(ch.id);
+            else loadChapter(ch.id, true);
+          };
+          wrap.appendChild(card);
+        });
+
+        document.getElementById('storyboard-summary').textContent = `Selesai: ${state.completedChapters.size} / 5 Bab`;
+        elStoryboardModal.classList.remove('hidden');
+        elStoryboardModal.classList.add('flex');
+      }
+
+      function closeStoryboardModal() {
+        state.modalOpen = false;
+        elStoryboardModal.classList.add('hidden');
+        elStoryboardModal.classList.remove('flex');
+      }
+
+      // Pojok Belajar Modal
+      const elLearningModal = document.getElementById('learning-modal');
+      function renderLearningTab(tabKey) {
+        document.querySelectorAll('.learn-tab').forEach(btn => {
+          const active = btn.dataset.tab === tabKey;
+          btn.className = `learn-tab px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition ${
+            active ? 'bg-emerald-600 text-white shadow' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+          }`;
+        });
+
+        const container = document.getElementById('learning-content');
+        container.innerHTML = '';
+        LEARNING_CORNER[tabKey].forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl bg-white/90 border border-slate-200 p-4 flex items-start justify-between gap-3 shadow-sm';
+          card.innerHTML = `
+            <div class="flex items-start gap-3">
+              <span class="text-2xl sm:text-3xl shrink-0">${item.icon}</span>
+              <div>
+                <h3 class="font-display font-bold text-slate-800 text-base mb-0.5">${item.title}</h3>
+                <p class="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">${item.text}</p>
+              </div>
+            </div>
+            <button class="speak-card-btn shrink-0 w-9 h-9 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 flex items-center justify-center text-base" title="Bacakan Materi">🔊</button>
+          `;
+          card.querySelector('.speak-card-btn').onclick = () => {
+            sound.playButtonClick();
+            narrator.speak(`${item.title}. ${item.text}`);
+          };
+          container.appendChild(card);
+        });
+      }
+
+      function openLearningModal() {
+        state.modalOpen = true;
+        renderLearningTab('moral');
+        elLearningModal.classList.remove('hidden');
+        elLearningModal.classList.add('flex');
+      }
+
+      function closeLearningModal() {
+        state.modalOpen = false;
+        narrator.stop();
+        elLearningModal.classList.add('hidden');
+        elLearningModal.classList.remove('flex');
+      }
+
+      /* =====================================================================
+       * 12. BAB 5: INTERACTIVE QUIZ & DOWNLOADABLE BADGE
+       * ===================================================================== */
+      const elQuizModal = document.getElementById('quiz-modal');
+
+      function openQuizModal() {
+        state.modalOpen = true;
+        state.quizIndex = 0;
+        state.quizCorrect = 0;
+        document.getElementById('quiz-active-view').classList.remove('hidden');
+        document.getElementById('quiz-result-view').classList.add('hidden');
+        elQuizModal.classList.remove('hidden');
+        elQuizModal.classList.add('flex');
+        renderQuizQuestion();
+      }
+
+      function renderQuizQuestion() {
+        const item = QUIZ_QUESTIONS[state.quizIndex];
+        state.quizAnswered = false;
+        document.getElementById('quiz-counter').textContent = `Pertanyaan ${state.quizIndex + 1} / ${QUIZ_QUESTIONS.length}`;
+        document.getElementById('quiz-question').textContent = item.q;
+        document.getElementById('quiz-feedback').classList.add('hidden');
+        document.getElementById('btn-quiz-next').classList.add('hidden');
+
+        const optsWrap = document.getElementById('quiz-options');
+        optsWrap.innerHTML = '';
+        const letters = ['A', 'B', 'C', 'D'];
+        item.options.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-purple-400 hover:bg-purple-50 font-bold text-sm sm:text-base text-slate-800 transition flex items-center gap-3';
+          btn.innerHTML = `<span class="w-7 h-7 rounded-lg bg-purple-100 text-purple-800 flex items-center justify-center shrink-0 font-extrabold text-xs">${letters[idx]}</span><span>${optText}</span>`;
+          btn.onclick = () => selectQuizAnswer(idx, btn);
+          optsWrap.appendChild(btn);
+        });
+
+        narrator.speak(`Pertanyaan ${state.quizIndex + 1}. ${item.q}`);
+      }
+
+      function selectQuizAnswer(selectedIdx, btnEl) {
+        if (state.quizAnswered) return;
+        state.quizAnswered = true;
+        const item = QUIZ_QUESTIONS[state.quizIndex];
+        const isCorrect = selectedIdx === item.correct;
+        const allBtns = document.querySelectorAll('#quiz-options button');
+
+        allBtns.forEach((b, i) => {
+          b.disabled = true;
+          if (i === item.correct) {
+            b.className = 'w-full text-left p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-100 font-bold text-sm sm:text-base text-emerald-900 flex items-center gap-3';
+          } else if (i === selectedIdx && !isCorrect) {
+            b.className = 'w-full text-left p-3.5 rounded-2xl border-2 border-rose-400 bg-rose-100 font-bold text-sm sm:text-base text-rose-900 flex items-center gap-3';
+          }
+        });
+
+        const fb = document.getElementById('quiz-feedback');
+        fb.classList.remove('hidden');
+        if (isCorrect) {
+          state.quizCorrect++;
+          addReward(40, 5);
+          sound.playQuizTone(true);
+          fb.className = 'rounded-2xl p-3.5 text-sm font-bold mb-4 bg-emerald-50 border-2 border-emerald-300 text-emerald-900';
+          fb.textContent = `✅ ${item.explain}`;
+        } else {
+          sound.playQuizTone(false);
+          fb.className = 'rounded-2xl p-3.5 text-sm font-bold mb-4 bg-amber-50 border-2 border-amber-300 text-amber-900';
+          fb.textContent = `💡 Belum tepat. ${item.explain}`;
+        }
+        narrator.speak(item.explain);
+
+        const nextBtn = document.getElementById('btn-quiz-next');
+        nextBtn.textContent = state.quizIndex < QUIZ_QUESTIONS.length - 1 ? 'Pertanyaan Berikutnya ➔' : 'Lihat Hasil & Lencana 🏆';
+        nextBtn.classList.remove('hidden');
+      }
+
+      function showQuizResults() {
+        state.completedChapters.add(5);
+        sound.playTransformFanfare();
+        document.getElementById('quiz-active-view').classList.add('hidden');
+        document.getElementById('quiz-result-view').classList.remove('hidden');
+
+        const starsCount = state.quizCorrect >= 4 ? 3 : state.quizCorrect >= 2 ? 2 : 1;
+        document.getElementById('result-stars').textContent = '⭐'.repeat(starsCount) + '☆'.repeat(3 - starsCount);
+        document.getElementById('res-total-score').textContent = state.score;
+        document.getElementById('res-quiz-correct').textContent = `${state.quizCorrect}/${QUIZ_QUESTIONS.length}`;
+        document.getElementById('res-empathy').textContent = `${Math.min(100, state.empathy)}%`;
+        document.getElementById('result-subtitle').textContent =
+          starsCount === 3
+            ? 'Luar biasa! Kamu menguasai seluruh cerita, nilai empati, dan fakta alam!'
+            : 'Bagus sekali! Kamu telah menyelesaikan petualangan dengan penuh semangat!';
+
+        drawCompletionBadge();
+        narrator.speak(`Selamat! Petualangan selesai. Kamu menjawab benar ${state.quizCorrect} dari 5 pertanyaan dengan skor total ${state.score}.`);
+      }
+
+      function drawCompletionBadge() {
+        const bCanvas = document.getElementById('badge-canvas');
+        const ctx = bCanvas.getContext('2d');
+        const name = (document.getElementById('student-name-input').value || 'Siswa Hebat').trim();
+        const starsCount = state.quizCorrect >= 4 ? 3 : state.quizCorrect >= 2 ? 2 : 1;
+
+        // Background Gradient
+        const grad = ctx.createLinearGradient(0, 0, 640, 360);
+        grad.addColorStop(0, '#fffbeb');
+        grad.addColorStop(0.5, '#fef3c7');
+        grad.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 640, 360);
+
+        // Ornamental Border
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(14, 14, 612, 332);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(24, 24, 592, 312);
+
+        // Header Ribbon
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(140, 38, 360, 34);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 16px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LENCANA PENYELESAIAN GAME EDUKASI 3D', 320, 61);
+
+        // Title
+        ctx.fillStyle = '#78350f';
+        ctx.font = 'bold 28px Fredoka, sans-serif';
+        ctx.fillText('Petualangan Si Itik Buruk Rupa 3D', 320, 112);
+
+        // Awarded to
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 15px Nunito, sans-serif';
+        ctx.fillText('Diberikan dengan bangga kepada:', 320, 146);
+
+        ctx.fillStyle = '#0f766e';
+        ctx.font = 'bold 34px Fredoka, sans-serif';
+        ctx.fillText(name, 320, 190);
+
+        // Underline
+        ctx.strokeStyle = '#14b8a6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(160, 202);
+        ctx.lineTo(480, 202);
+        ctx.stroke();
+
+        // Stars & Stats
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '32px sans-serif';
+        ctx.fillText('★'.repeat(starsCount) + '☆'.repeat(3 - starsCount), 320, 245);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 15px Nunito, sans-serif';
+        ctx.fillText(`Skor: ${state.score}   •   Kuis Benar: ${state.quizCorrect}/5   •   Empati: ${Math.min(100, state.empathy)}%`, 320, 282);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 13px Nunito, sans-serif';
+        ctx.fillText('Nilai Karakter: Menghargai Perbedaan • Empati • Ketangguhan • Percaya Diri', 320, 315);
+      }
+
+      /* =====================================================================
+       * 13. INPUT & EVENT LISTENERS (Keyboard, Mouse Orbit, Touch D-Pad)
+       * ===================================================================== */
+      function startGameFlow(startChapter = 1) {
+        sound.init();
+        sound.playButtonClick();
+        sound.startBGM();
+        state.started = true;
+        elTitleScreen.classList.add('hidden');
+        elHud.classList.remove('hidden');
+        elHud.classList.add('flex');
+        loadChapter(startChapter, true);
+      }
+
+      document.getElementById('btn-start-game').onclick = () => startGameFlow(1);
+      document.getElementById('btn-open-storyboard-title').onclick = () => { sound.playButtonClick(); openStoryboardModal(); };
+      document.getElementById('btn-open-learning-title').onclick = () => { sound.playButtonClick(); openLearningModal(); };
+
+      document.getElementById('btn-hud-storyboard').onclick = () => { sound.playButtonClick(); openStoryboardModal(); };
+      document.getElementById('btn-close-storyboard').onclick = () => { sound.playButtonClick(); closeStoryboardModal(); };
+
+      document.getElementById('btn-hud-learning').onclick = () => { sound.playButtonClick(); openLearningModal(); };
+      document.getElementById('btn-close-learning').onclick = () => { sound.playButtonClick(); closeLearningModal(); };
+      document.querySelectorAll('.learn-tab').forEach(btn => {
+        btn.onclick = () => { sound.playButtonClick(); renderLearningTab(btn.dataset.tab); };
+      });
+
+      document.getElementById('btn-toggle-audio').onclick = () => {
+        sound.setMuted(!sound.muted);
+        document.getElementById('icon-audio').textContent = sound.muted ? '🔇' : '🔊';
+      };
+
+      document.getElementById('btn-toggle-narrator').onclick = () => {
+        narrator.enabled = !narrator.enabled;
+        if (!narrator.enabled) narrator.stop();
+        document.getElementById('icon-narrator').textContent = narrator.enabled ? '🗣️' : '🤫';
+        document.getElementById('label-narrator').textContent = narrator.enabled ? 'Narator: ON' : 'Narator: OFF';
+        sound.playButtonClick();
+      };
+
+      document.getElementById('btn-speak-subtitle').onclick = () => {
+        sound.playButtonClick();
+        narrator.speak(document.getElementById('subtitle-text').textContent);
+      };
+
+      document.getElementById('btn-speak-modal').onclick = () => {
+        sound.playButtonClick();
+        narrator.speak(currentModalSpeakText);
+      };
+
+      document.getElementById('btn-speak-quiz').onclick = () => {
+        sound.playButtonClick();
+        narrator.speak(QUIZ_QUESTIONS[state.quizIndex].q);
+      };
+
+      document.getElementById('btn-close-quiz').onclick = () => {
+        sound.playButtonClick();
+        state.modalOpen = false;
+        elQuizModal.classList.add('hidden');
+        elQuizModal.classList.remove('flex');
+      };
+
+      document.getElementById('btn-quiz-next').onclick = () => {
+        sound.playButtonClick();
+        if (state.quizIndex < QUIZ_QUESTIONS.length - 1) {
+          state.quizIndex++;
+          renderQuizQuestion();
+        } else {
+          showQuizResults();
+        }
+      };
+
+      document.getElementById('student-name-input').addEventListener('input', drawCompletionBadge);
+
+      document.getElementById('btn-download-badge').onclick = () => {
+        sound.playButtonClick();
+        drawCompletionBadge();
+        const link = document.createElement('a');
+        link.download = 'Lencana_Petualangan_Si_Itik_3D.png';
+        link.href = document.getElementById('badge-canvas').toDataURL('image/png');
+        link.click();
+      };
+
+      document.getElementById('btn-print-badge').onclick = () => {
+        sound.playButtonClick();
+        drawCompletionBadge();
+        window.print();
+      };
+
+      document.getElementById('btn-replay-game').onclick = () => {
+        sound.playButtonClick();
+        state.completedChapters.clear();
+        state.score = 0;
+        state.empathy = 20;
+        state.ch1EggsHatched = false;
+        state.ch1StarsCollected = 0;
+        state.ch2DialogDone = false;
+        state.ch3ItemsCollected = 0;
+        state.ch3ShelterReached = false;
+        state.ch4Transformed = false;
+        state.ch4OldSwanMet = false;
+        elQuizModal.classList.add('hidden');
+        elQuizModal.classList.remove('flex');
+        state.modalOpen = false;
+        loadChapter(1, true);
+      };
+
+      // Jump / Quack Action
+      let playerVelY = 0;
+      let wingFlapBoost = 0;
+
+      function doQuackJump() {
+        if (!state.started || state.modalOpen) return;
+        sound.playQuack(state.isSwan);
+        wingFlapBoost = 1.0;
+        if (playerGroup.position.y <= 0.08) {
+          playerVelY = 0.22;
+          const distFromCenter = Math.hypot(playerGroup.position.x, playerGroup.position.z);
+          if (distFromCenter < POND_RADIUS) sound.playSplash();
+        }
+      }
+
+      // Context-Sensitive Interact Action (E key or Button)
+      function doInteract() {
+        if (!state.started || state.modalOpen || state.transforming) return;
+        if (!state.activeTarget) {
+          doQuackJump();
+          return;
+        }
+        sound.playButtonClick();
+        if (state.activeTarget === 'nest') triggerHatchEggs();
+        else if (state.activeTarget === 'farm') triggerFarmDialogueStep1();
+        else if (state.activeTarget === 'shelter') triggerShelterReached();
+        else if (state.activeTarget === 'reflect') triggerSwanTransformation();
+        else if (state.activeTarget === 'oldSwan') triggerOldSwanGreeting();
+      }
+
+      document.getElementById('btn-action-quack').onclick = doQuackJump;
+      document.getElementById('btn-action-interact').onclick = doInteract;
+      elInteractPrompt.onclick = doInteract;
+
+      // Keyboard Controls
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') state.keys.up = true;
+        if (k === 's' || k === 'arrowdown') state.keys.down = true;
+        if (k === 'a' || k === 'arrowleft') state.keys.left = true;
+        if (k === 'd' || k === 'arrowright') state.keys.right = true;
+        if (k === ' ') { e.preventDefault(); doQuackJump(); }
+        if (k === 'e') { e.preventDefault(); doInteract(); }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') state.keys.up = false;
+        if (k === 's' || k === 'arrowdown') state.keys.down = false;
+        if (k === 'a' || k === 'arrowleft') state.keys.left = false;
+        if (k === 'd' || k === 'arrowright') state.keys.right = false;
+      });
+
+      // On-Screen Touch/Mouse D-Pad
+      document.querySelectorAll('.dpad-btn').forEach(btn => {
+        const dir = btn.dataset.dir;
+        const press = (e) => { e.preventDefault(); state.keys[dir] = true; btn.classList.add('pressed'); };
+        const release = (e) => { e.preventDefault(); state.keys[dir] = false; btn.classList.remove('pressed'); };
+        btn.addEventListener('pointerdown', press);
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('pointercancel', release);
+      });
+
+      // Mouse / Touch Orbit Camera on Canvas
+      canvas.addEventListener('mousedown', (e) => {
+        state.isDragging = true;
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => { state.isDragging = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.lastPointerX;
+        const dy = e.clientY - state.lastPointerY;
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+        state.camYaw -= dx * 0.0065;
+        state.camPitch = Math.max(0.18, Math.min(1.05, state.camPitch + dy * 0.005));
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        state.camDist = Math.max(6.5, Math.min(18, state.camDist + e.deltaY * 0.008));
+      }, { passive: true });
+
+      // Touch drag to orbit camera
+      let touchOrbitId = null;
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          touchOrbitId = e.touches[0].identifier;
+          state.lastPointerX = e.touches[0].clientX;
+          state.lastPointerY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        for (let t of e.touches) {
+          if (t.identifier === touchOrbitId) {
+            const dx = t.clientX - state.lastPointerX;
+            const dy = t.clientY - state.lastPointerY;
+            state.lastPointerX = t.clientX;
+            state.lastPointerY = t.clientY;
+            state.camYaw -= dx * 0.0065;
+            state.camPitch = Math.max(0.18, Math.min(1.05, state.camPitch + dy * 0.005));
+          }
+        }
+      }, { passive: true });
+
+      // Responsive Canvas Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      /* =====================================================================
+       * 14. MAIN 60FPS ANIMATION & GAMEPLAY LOOP
+       * ===================================================================== */
+      const clock = new THREE.Clock();
+      let wasInWater = false;
+
+      function checkProximityObjectives() {
+        if (!state.started || state.modalOpen || state.transforming) {
+          elInteractPrompt.classList.add('hidden');
+          return;
+        }
+
+        const px = playerGroup.position.x;
+        const pz = playerGroup.position.z;
+        let target = null;
+        let promptMsg = '';
+
+        if (state.chapter === 1 && !state.ch1EggsHatched) {
+          if (Math.hypot(px - 0, pz - 14.5) < 3.6) {
+            target = 'nest';
+            promptMsg = '🥚 Tekan [E] atau Klik untuk Menetaskan Telur!';
+          }
+        } else if (state.chapter === 2 && !state.ch2DialogDone) {
+          if (Math.hypot(px - 15.2, pz - (-9.0)) < 4.5) {
+            target = 'farm';
+            promptMsg = '🐓 Tekan [E] atau Klik untuk Bicara dengan Hewan Peternakan!';
+          }
+        } else if (state.chapter === 3 && state.ch3ItemsCollected >= 3 && !state.ch3ShelterReached) {
+          if (Math.hypot(px - (-14.5), pz - (-12.5)) < 4.5) {
+            target = 'shelter';
+            promptMsg = '🏡 Tekan [E] atau Klik untuk Masuk Pondok Hangat!';
+          }
+        } else if (state.chapter === 4 && !state.ch4Transformed) {
+          if (Math.hypot(px, pz) < 3.4) {
+            target = 'reflect';
+            promptMsg = '✨ Tekan [E] atau Klik untuk Melihat Bayangan di Air!';
+          }
+        } else if (state.chapter === 4 && state.ch4Transformed && !state.ch4OldSwanMet) {
+          if (Math.hypot(px - (-5.5), pz - (-4.5)) < 4.2) {
+            target = 'oldSwan';
+            promptMsg = '🦢 Tekan [E] atau Klik untuk Menyapa Angsa Tua Bijaksana!';
+          }
+        }
+
+        state.activeTarget = target;
+        if (target) {
+          elInteractPrompt.textContent = promptMsg;
+          elInteractPrompt.classList.remove('hidden');
+        } else {
+          elInteractPrompt.classList.add('hidden');
+        }
+
+        // Check Collectibles (Stars in Ch 1, Warm Twigs/Berries in Ch 3)
+        activeCollectibles.forEach(item => {
+          if (item.collected) return;
+          const dist = Math.hypot(px - item.mesh.position.x, pz - item.mesh.position.z);
+          if (dist < 1.85) {
+            item.collected = true;
+            item.mesh.visible = false;
+            sound.playChime();
+            addReward(40, 10);
+
+            if (item.type === 'star') {
+              state.ch1StarsCollected++;
+              const info = KNOWLEDGE_STARS_DATA[item.index];
+              const isDone = state.ch1StarsCollected >= 3;
+              if (isDone) state.completedChapters.add(1);
+
+              openStoryModal({
+                icon: '⭐',
+                tag: `Bintang Pengetahuan ${state.ch1StarsCollected}/3`,
+                title: info.title,
+                body: info.text,
+                lesson: info.lesson,
+                actions: [
+                  {
+                    label: isDone ? '🌾 Lanjut ke Bab 2: Ujian di Peternakan ➔' : '👍 Lanjutkan Berenang',
+                    style: isDone ? 'bg-gradient-to-b from-emerald-400 to-teal-600 text-white' : undefined,
+                    onClick: () => {
+                      if (isDone) loadChapter(2, true);
+                      else updateHUD(`Berenang & kumpulkan Bintang Pengetahuan (${state.ch1StarsCollected}/3)`);
+                    }
+                  }
+                ]
+              });
+            } else if (item.type === 'winter') {
+              state.ch3ItemsCollected++;
+              showToast(`🔥 Ranting & Beri Hangat terkumpul (${state.ch3ItemsCollected}/3)!`);
+              if (state.ch3ItemsCollected >= 3) {
+                mainBeacon.visible = true;
+                mainBeacon.position.set(-14.5, 0, -12.5);
+                updateHUD('Menuju Pondok Hangat bercahaya & tekan E!', 'Semua ranting terkumpul! Cepat menuju pondok kayu hangat di sisi kiri danau.');
+                narrator.speak('Hebat! Semua ranting hangat telah terkumpul. Sekarang bergegaslah menuju pondok kayu bercahaya.');
+              } else {
+                updateHUD(`Kumpulkan ranting & beri hangat di salju (${state.ch3ItemsCollected}/3)`);
+              }
+            }
+          }
+        });
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.getElapsedTime();
+
+        // 1. Update Player Movement
+        let moving = false;
+        if (state.started && !state.modalOpen && !state.transforming) {
+          const moveSpeed = state.isSwan ? 8.2 : 6.8;
+          let moveX = 0;
+          let moveZ = 0;
+          if (state.keys.up) moveZ -= 1;
+          if (state.keys.down) moveZ += 1;
+          if (state.keys.left) moveX -= 1;
+          if (state.keys.right) moveX += 1;
+
+          if (moveX !== 0 || moveZ !== 0) {
+            moving = true;
+            const len = Math.hypot(moveX, moveZ);
+            moveX /= len;
+            moveZ /= len;
+
+            // Move relative to camera yaw
+            const sinY = Math.sin(state.camYaw);
+            const cosY = Math.cos(state.camYaw);
+            const worldDX = moveX * cosY + moveZ * sinY;
+            const worldDZ = -moveX * sinY + moveZ * cosY;
+
+            playerGroup.position.x += worldDX * moveSpeed * dt;
+            playerGroup.position.z += worldDZ * moveSpeed * dt;
+
+            // Clamp within circular world boundary
+            const distFromOrigin = Math.hypot(playerGroup.position.x, playerGroup.position.z);
+            if (distFromOrigin > WORLD_LIMIT) {
+              playerGroup.position.x *= WORLD_LIMIT / distFromOrigin;
+              playerGroup.position.z *= WORLD_LIMIT / distFromOrigin;
+            }
+
+            // Smoothly rotate character toward movement direction
+            const targetAngle = Math.atan2(worldDX, worldDZ);
+            let diff = targetAngle - playerGroup.rotation.y;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            playerGroup.rotation.y += diff * Math.min(1, dt * 10);
+          }
+        }
+
+        // Jump physics & Swimming state
+        const distCenter = Math.hypot(playerGroup.position.x, playerGroup.position.z);
+        const inWater = distCenter < POND_RADIUS;
+
+        if (inWater !== wasInWater && state.started) {
+          sound.playSplash();
+          wasInWater = inWater;
+        }
+
+        const baseY = inWater ? -0.18 + Math.sin(t * 4.2) * 0.05 : 0;
+        if (playerGroup.position.y > baseY || playerVelY > 0) {
+          playerGroup.position.y += playerVelY;
+          playerVelY -= 0.72 * dt;
+          if (playerGroup.position.y < baseY) {
+            playerGroup.position.y = baseY;
+            playerVelY = 0;
+          }
+        } else {
+          playerGroup.position.y = baseY;
+        }
+
+        // Character Waddle & Wing Flap Animation
+        const activeModel = state.isSwan ? swanMesh : ducklingMesh;
+        wingFlapBoost = Math.max(0, wingFlapBoost - dt * 2.2);
+        const flap = Math.sin(t * (moving ? 14 : 5)) * (moving ? 0.22 : 0.06) + Math.sin(t * 28) * wingFlapBoost * 0.55;
+        if (activeModel.userData.leftWing) {
+          activeModel.userData.leftWing.rotation.z = (state.isSwan ? 0.25 : 0) + flap;
+          activeModel.userData.rightWing.rotation.z = (state.isSwan ? -0.25 : 0) - flap;
+        }
+        activeModel.rotation.z = moving && !inWater ? Math.sin(t * 13) * 0.09 : 0;
+
+        // Water Ripple Ring
+        if (inWater && state.started) {
+          rippleRing.visible = true;
+          rippleRing.position.set(playerGroup.position.x, 0.01, playerGroup.position.z);
+          const s = 1 + ((t * (moving ? 1.8 : 0.8)) % 1.2);
+          rippleRing.scale.set(s, s, 1);
+          rippleMat.opacity = Math.max(0, 0.65 * (1 - (s - 1) / 1.2));
+        } else {
+          rippleRing.visible = false;
+        }
+
+        // 2. Magical Transformation Animation (Chapter 4)
+        if (state.transforming) {
+          state.transformTimer += dt;
+          playerGroup.rotation.y += dt * 7.5;
+          const pArr = magicGeo.attributes.position.array;
+          for (let i = 0; i < MAGIC_COUNT; i++) {
+            const ang = (i / MAGIC_COUNT) * Math.PI * 2 + state.transformTimer * 4;
+            const rad = 1.2 + Math.sin(state.transformTimer * 3 + i) * 1.1;
+            pArr[i * 3] = playerGroup.position.x + Math.cos(ang) * rad;
+            pArr[i * 3 + 1] = ((state.transformTimer * 2.2 + i * 0.12) % 4.0);
+            pArr[i * 3 + 2] = playerGroup.position.z + Math.sin(ang) * rad;
+          }
+          magicGeo.attributes.position.needsUpdate = true;
+
+          if (state.transformTimer > 1.3 && !state.isSwan) {
+            setPlayerForm(true);
+          }
+          if (state.transformTimer >= 2.6) {
+            finishSwanTransformation();
+          }
+        }
+
+        // 3. Animate World Props & NPCs
+        waterMesh.position.y = -0.05 + Math.sin(t * 2.0) * 0.025;
+        lilyPads.forEach(lp => {
+          lp.mesh.position.y = Math.sin(t * 2.2 + lp.phase) * 0.035;
+        });
+
+        clouds.forEach(c => {
+          c.position.x += dt * 0.45;
+          if (c.position.x > 38) c.position.x = -38;
+        });
+
+        // Subtle NPC bobbing
+        motherDuck.position.y = Math.abs(Math.sin(t * 2.4)) * 0.06;
+        yellowDucklings.forEach((yd, i) => {
+          if (yd.visible) yd.position.y = Math.abs(Math.sin(t * 4.5 + i)) * 0.12;
+        });
+        if (teasingRooster.visible) teasingRooster.position.y = Math.abs(Math.sin(t * 5.0)) * 0.12;
+        if (oldSwan.visible) oldSwan.position.y = -0.15 + Math.sin(t * 2.2) * 0.06;
+
+        // Objective Beacon Pulse
+        if (mainBeacon.visible) {
+          const pulse = 1 + Math.sin(t * 4) * 0.15;
+          mainBeacon.userData.ring.scale.set(pulse, pulse, 1);
+          mainBeacon.userData.arrow.position.y = 3.2 + Math.sin(t * 4.5) * 0.35;
+          mainBeacon.userData.arrow.rotation.y = t * 2;
+        }
+
+        // Spin Collectibles
+        activeCollectibles.forEach((item, idx) => {
+          if (!item.collected) {
+            item.mesh.rotation.y = t * 1.8 + idx;
+            item.mesh.position.y = 0.8 + Math.sin(t * 3 + idx) * 0.18;
+          }
+        });
+
+        // Weather Particles (Petals / Snow)
+        const posArr = particleGeo.attributes.position.array;
+        const fallSpeed = state.chapter === 3 ? 2.4 : 1.1;
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          posArr[i * 3 + 1] -= fallSpeed * dt;
+          posArr[i * 3] += Math.sin(t + i) * 0.4 * dt;
+          if (posArr[i * 3 + 1] < 0) {
+            posArr[i * 3 + 1] = 18 + Math.random() * 4;
+            posArr[i * 3] = (Math.random() - 0.5) * 60;
+            posArr[i * 3 + 2] = (Math.random() - 0.5) * 60;
+          }
+        }
+        particleGeo.attributes.position.needsUpdate = true;
+
+        // 4. Camera Follow (or Title Screen Scenic Orbit)
+        if (!state.started) {
+          const scenicAngle = t * 0.18;
+          camera.position.set(Math.sin(scenicAngle) * 19, 9.5, Math.cos(scenicAngle) * 19);
+          camera.lookAt(0, 1.2, 2);
+        } else {
+          const targetCamX = playerGroup.position.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+          const targetCamY = playerGroup.position.y + Math.sin(state.camPitch) * state.camDist + 1.8;
+          const targetCamZ = playerGroup.position.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+
+          camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 6);
+          camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 6);
+          camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, dt * 6);
+          camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.1, playerGroup.position.z);
+        }
+
+        // 5. Gameplay Triggers
+        checkProximityObjectives();
+
+        renderer.render(scene, camera);
+      }
+
+      // Start animation loop strictly on window load
+      window.onload = function () {
+        applySeasonVisuals(1);
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>

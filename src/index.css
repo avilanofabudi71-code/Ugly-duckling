@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: 'Fredoka', cursive, sans-serif;
+  --font-body: 'Nunito', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-body);
+  background: #87ceeb;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Storybook elevated surface (no backdrop-filter over WebGL canvas) */
+.story-panel {
+  background: rgba(255, 251, 240, 0.94);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 32px rgba(45, 35, 20, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.story-panel-dark {
+  background: rgba(20, 30, 48, 0.92);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+/* Tactile game buttons */
+.btn-story {
+  font-family: var(--font-display);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.14s ease;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22), 0 8px 18px rgba(0, 0, 0, 0.16);
+}
+
+.btn-story:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22), 0 12px 22px rgba(0, 0, 0, 0.2);
+}
+
+.btn-story:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+/* Virtual D-Pad buttons */
+.dpad-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(255, 251, 240, 0.92);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 0 rgba(30, 41, 59, 0.25), 0 6px 14px rgba(0, 0, 0, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  color: #334155;
+  transition: transform 0.08s ease, background-color 0.1s ease;
+  touch-action: none;
+  user-select: none;
+}
+
+.dpad-btn:active,
+.dpad-btn.pressed {
+  transform: translateY(3px) scale(0.95);
+  background: #fde68a;
+  box-shadow: 0 1px 0 rgba(30, 41, 59, 0.25);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-pop {
+  animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop {
+    animation: none;
+  }
+  .btn-story {
+    transition: none;
+  }
+}
+
+/* Custom Scrollbar */
+.custom-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(180, 130, 60, 0.45);
+  border-radius: 10px;
+}
+
+/* Print styling for Completion Certificate */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-badge-area,
+  #print-badge-area * {
+    visibility: visible;
+  }
+  #print-badge-area {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+  }
+}

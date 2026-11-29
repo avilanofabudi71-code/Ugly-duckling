@@ -1,0 +1,6 @@
+{
+  "name": "Petualangan Si Itik Buruk Rupa 3D",
+  "description": "Game edukasi 3D interaktif lintas musim tentang empati, anti-perundungan, ketangguhan, dan fakta alam bebek serta angsa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
