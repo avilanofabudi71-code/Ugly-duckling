@@ -15,11 +15,13 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/\\\\].*');
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*/.*');
     }
 
     function isEmailAdmin() {
-      return isVerified() && request.auth.token.email == 'lamidi71@guru.smp.belajar.id';
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'lamidi71@guru.smp.belajar.id';
     }
 
     function isAdmin() {
@@ -136,10 +138,12 @@ service cloud.firestore {
     match /student_results/{submissionId} {
       allow get: if isVerified()
         && isValidId(submissionId)
-        && (existing().uid == request.auth.uid || isAdmin());
+        && ((resource == null && submissionId.matches('^' + request.auth.uid + '_.*'))
+            || existing().uid == request.auth.uid
+            || isAdmin());
 
       allow list: if isVerified()
-        && (isEmailAdmin() || existing().uid == request.auth.uid);
+        && (isEmailAdmin() || resource.data.uid == request.auth.uid);
 
       allow create: if isVerified()
         && isValidId(submissionId)

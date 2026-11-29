@@ -22,11 +22,19 @@ import {
   StudentIdentity,
   StudentRecapRecord
 } from './data/gameData';
-import { ADMIN_EMAIL, auth, isAdminUser, signInWithGoogle, signOutGoogle } from './firebase';
+import {
+  ADMIN_EMAIL,
+  auth,
+  formatFirebaseAuthError,
+  isAdminUser,
+  signInWithGoogle,
+  signOutGoogle
+} from './firebase';
 import {
   clearCloudStudentRecords,
   deleteCloudStudentRecord,
   ensureAdminProfile,
+  formatFirestoreErrorMessage,
   subscribeToCloudResults,
   upsertCloudStudentRecord
 } from './utils/cloudRecapService';
@@ -135,7 +143,7 @@ export default function App() {
         await upsertCloudStudentRecord(activeUser, `${activeUser.uid}_${targetAttemptId}`, record);
         setCloudSynced(true);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Unable to sync record to cloud.';
+        const msg = err instanceof Error ? formatFirestoreErrorMessage(err.message) : 'Unable to sync record to cloud.';
         setCloudError(msg);
       }
     },
@@ -188,7 +196,7 @@ export default function App() {
           setCloudRecords(records);
         },
         (err) => {
-          setCloudError(err.message);
+          setCloudError(formatFirestoreErrorMessage(err.message));
         }
       );
     });
@@ -211,9 +219,10 @@ export default function App() {
         showToast(`Signed in as ${signedInUser.email}. Results sync automatically.`);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
+      const msg = formatFirebaseAuthError(err);
       if (!msg.includes('popup-closed-by-user')) {
         setAuthError(msg);
+        showToast(msg);
       }
     } finally {
       setAuthBusy(false);
@@ -227,8 +236,9 @@ export default function App() {
       await signOutGoogle();
       showToast('Signed out.');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-Out failed.';
+      const msg = formatFirebaseAuthError(err);
       setAuthError(msg);
+      showToast(msg);
     } finally {
       setAuthBusy(false);
     }
@@ -251,9 +261,11 @@ export default function App() {
       }
       setRecapOpen(true);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
+      const msg = formatFirebaseAuthError(err);
       if (!msg.includes('popup-closed-by-user')) {
         setAuthError(msg);
+        showToast(msg);
+        setRecapOpen(true);
       }
     } finally {
       setAuthBusy(false);
@@ -452,7 +464,9 @@ export default function App() {
         try {
           await deleteCloudStudentRecord(record.id);
         } catch (err) {
-          setCloudError(err instanceof Error ? err.message : 'Delete failed.');
+          setCloudError(
+            err instanceof Error ? formatFirestoreErrorMessage(err.message) : 'Delete failed.'
+          );
         }
       } else {
         setLocalRecords(deleteStudentRecord(record.id));
@@ -467,7 +481,9 @@ export default function App() {
       try {
         await clearCloudStudentRecords(cloudRecords.map((r) => r.id));
       } catch (err) {
-        setCloudError(err instanceof Error ? err.message : 'Clear all failed.');
+        setCloudError(
+          err instanceof Error ? formatFirestoreErrorMessage(err.message) : 'Clear all failed.'
+        );
       }
     } else if (!user) {
       setLocalRecords(clearAllStudentRecords());
@@ -644,7 +660,7 @@ export default function App() {
         user={user}
         isAdmin={isAdmin}
         authBusy={authBusy}
-        cloudError={cloudError}
+        cloudError={cloudError || authError}
         onSignIn={() => void handleSignIn()}
         onSignOut={() => void handleSignOut()}
         onDeleteRecord={(rec) => void handleDeleteRecord(rec)}

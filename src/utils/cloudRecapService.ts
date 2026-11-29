@@ -50,6 +50,23 @@ export async function ensureAdminProfile(user: User): Promise<void> {
   }
 }
 
+const createdDocIds = new Set<string>();
+
+export function formatFirestoreErrorMessage(rawMessage: string): string {
+  try {
+    const parsed = JSON.parse(rawMessage) as { error?: string; operationType?: string };
+    if (parsed && parsed.error) {
+      if (parsed.error.includes('Missing or insufficient permissions')) {
+        return 'Firestore permission denied. Please verify you are signed in with your verified Google account (lamidi71@guru.smp.belajar.id for Admin access).';
+      }
+      return parsed.error;
+    }
+  } catch {
+    // Plain message
+  }
+  return rawMessage;
+}
+
 export async function upsertCloudStudentRecord(
   user: User,
   submissionId: string,
@@ -69,21 +86,23 @@ export async function upsertCloudStudentRecord(
     absenNumber: (record.absenNumber.trim() || '-').slice(0, 12),
     score: Math.max(0, Math.min(10000, Math.round(record.score))),
     mastery: Math.max(0, Math.min(100, Math.round(record.mastery))),
-    completedChapters: (record.completedChapters ?? []).slice(0, 5),
+    completedChapters: (record.completedChapters ?? [])
+      .map((n) => Math.round(n))
+      .filter((n) => n >= 1 && n <= 5)
+      .slice(0, 5),
     correctCount: Math.max(0, Math.min(5, Math.round(record.correctCount))),
     totalQuestions: 5,
     answers: (record.answers ?? []).slice(0, 5),
     completedAt: (record.completedAt || new Date().toLocaleString('en-GB')).slice(0, 40)
   };
 
-  let exists = false;
-  try {
-    const snap = await getDoc(docRef);
-    exists = snap.exists();
-  } catch (error) {
-    // Document may not exist yet; rules deny get when resource is null if reading non-existent doc.
-    exists = false;
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+  let exists = createdDocIds.has(safeId);
+  if (!exists) {
+    try {
+      const snap = await getDoc(docRef);
+      exists = snap.exists();
+      if (exists) createdDocIds.add(safeId);
+    } catch (error) {
       handleFirestoreError(error, OperationType.GET, path);
     }
   }
@@ -95,6 +114,7 @@ export async function upsertCloudStudentRecord(
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      createdDocIds.add(safeId);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, path);
     }

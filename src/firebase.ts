@@ -32,6 +32,23 @@ export async function signOutGoogle(): Promise<void> {
   await signOut(auth);
 }
 
+export function formatFirebaseAuthError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  if (raw.includes('auth/popup-blocked')) {
+    return 'Google Sign-In popup was blocked by your browser. Please allow popups for this site or open the app in a new tab.';
+  }
+  if (raw.includes('auth/unauthorized-domain')) {
+    return 'This app domain is not yet authorized in Firebase Authentication. Open from the provisioned AI Studio app URL.';
+  }
+  if (raw.includes('auth/network-request-failed')) {
+    return 'Network error while connecting to Google Sign-In. Please check your internet connection.';
+  }
+  if (raw.includes('auth/operation-not-allowed')) {
+    return 'Google Sign-In provider is not enabled in Firebase Authentication.';
+  }
+  return raw;
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
