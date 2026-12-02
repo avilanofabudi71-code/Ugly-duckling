@@ -1,36 +1,33 @@
-# Security Specification — The Ugly Duckling 3D (Admin & Student Results)
+# Security Specification — EDUSPARC SMP Negeri 4 Jember
 
 ## Core Security Invariants
-1. **Default Deny**: Unmatched paths are explicitly denied (`allow read, write: if false`).
-2. **Verified Authentication**: All collection access requires `request.auth != null` and `request.auth.token.email_verified == true`.
-3. **Bootstrapped Teacher Admin**: Verified email `lamidi71@guru.smp.belajar.id` is granted admin access (`isEmailAdmin()`). Additional admins may exist in `/admins/{uid}`, managed solely by an existing admin.
-4. **Student Data Isolation**:
-   - Students can ONLY read (`get` / `list`) documents in `/student_results` where `resource.data.uid == request.auth.uid`.
-   - Students CANNOT list or read another student's PII (`name`, `className`, `absenNumber`, `studentEmail`) or scores.
-   - Admins (`isEmailAdmin()`) can list, get, and delete any `/student_results/{submissionId}` record.
-5. **Strict Ownership & Immutability**:
-   - `uid` must equal `request.auth.uid` on `create`, and cannot be altered on `update`.
-   - `studentEmail` must equal `request.auth.token.email` on `create`, and cannot be altered on `update`.
-   - `createdAt` must equal `request.time` on `create`, and cannot be altered on `update`.
-   - `updatedAt` must equal `request.time` on both `create` and `update`.
-6. **Strict Schema & Bounds Validation**:
-   - Exact field whitelist (`hasOnly`) and required fields (`hasAll`) on `/student_results` and `/admins`.
-   - String lengths bounded (`name <= 60`, `className <= 20`, `absenNumber <= 12`, `completedAt <= 40`).
-   - Numeric ranges bounded (`score: int 0..10000`, `mastery: int 0..100`, `correctCount: int 0..5`, `totalQuestions == 5`).
-   - Arrays bounded (`completedChapters: list <= 5`, `answers: list <= 5`).
-7. **No `get()`/`exists()` inside `allow list`**:
-   - `allow list` on `/student_results` checks `isEmailAdmin() || resource.data.uid == request.auth.uid` using only auth token claims and resource fields.
+1. **Default Deny**: Any unmatched path is explicitly denied (`allow read, write: if false`).
+2. **Verified Authentication**: All collection operations require `request.auth != null` and `request.auth.token.email_verified == true`.
+3. **Bootstrapped School Admin**: Verified email `lamidi71@guru.smp.belajar.id` holds `isEmailAdmin()` school-wide privileges. Additional admins can be managed in `/admins/{uid}` solely by `isEmailAdmin()`.
+4. **Path Variable Hardening**: Every single-document `get`, `create`, `update`, `delete` validates `isValidId(id)` (`^[a-zA-Z0-9_\-]+$`, max 128 chars).
+5. **No `get()` or `exists()` in `allow list`**:
+   - `/students`: `allow list` checks `isEmailAdmin() || resource.data.createdByUid == request.auth.uid || resource.data.studentEmail == request.auth.token.email`.
+   - `/behavior_logs`: `allow list` checks `isEmailAdmin() || resource.data.recordedByUid == request.auth.uid || resource.data.studentEmail == request.auth.token.email`.
+   - `/counseling_sessions`: `allow list` checks `isEmailAdmin() || resource.data.counselorUid == request.auth.uid || resource.data.studentEmail == request.auth.token.email`.
+   - `/student_reflections`: `allow list` checks `isEmailAdmin() || resource.data.ownerUid == request.auth.uid`.
+6. **Relational Integrity & Immutability**:
+   - Creating a `behavior_log` or `counseling_session` requires `exists(/databases/$(database)/documents/students/$(incoming().studentId))`.
+   - Owner/creator UIDs (`createdByUid`, `recordedByUid`, `counselorUid`, `ownerUid`) must match `request.auth.uid` on create and remain immutable on update.
+   - `createdAt` must equal `request.time` on create and remain immutable on update; `updatedAt` must equal `request.time` on create and update.
+7. **Action-Based Updates & Terminal State Locking**:
+   - Every `allow update` validates `isValid[Entity](incoming())` and uses `incoming().diff(existing()).affectedKeys().hasOnly(...)`.
+   - Counseling sessions with `existing().status == 'Selesai'` are locked against further non-admin updates.
 
 ## Dirty Dozen Rejection Test Cases
-1. Unauthenticated read/list on `/student_results` -> DENIED.
-2. Unauthenticated write on `/student_results` -> DENIED.
-3. Unverified email user writing to `/student_results` -> DENIED.
-4. Student A reading/listing Student B's submission -> DENIED.
-5. Student spoofing `uid` of another user on create -> DENIED.
-6. Student spoofing `studentEmail` different from token email -> DENIED.
-7. Student injecting extra unknown fields (`isAdmin: true`) -> DENIED.
-8. Student sending out-of-range score (`score: 999999` or `score: -10`) or wrong type -> DENIED.
-9. Student sending oversized `name` (> 60 chars) or `answers` (> 5 items) -> DENIED.
-10. Student modifying `uid`, `studentEmail`, or `createdAt` on update -> DENIED.
-11. Non-admin student deleting a submission -> DENIED.
-12. Non-admin student creating/modifying `/admins/{uid}` -> DENIED.
+1. Unauthenticated read/list on `/students` -> DENIED.
+2. Unverified email user creating a `/behavior_logs` entry -> DENIED.
+3. User A spoofing `createdByUid` of User B on `/students` create -> DENIED.
+4. User injecting an extra field (`isAdmin: true`) into `/students` or `/behavior_logs` -> DENIED.
+5. Oversized `description` (> 400 chars) or `name` (> 80 chars) -> DENIED.
+6. Invalid document ID containing `/` or > 128 chars -> DENIED.
+7. Creating a `/behavior_logs` entry referencing a nonexistent `studentId` -> DENIED.
+8. Updating a `/counseling_sessions` record after `status` reached `'Selesai'` by non-admin -> DENIED.
+9. Altering `createdAt` or `recordedByUid` during `/behavior_logs` update -> DENIED.
+10. Non-owner student listing or reading another student's `/student_reflections` -> DENIED.
+11. Sending out-of-range `pointsDelta` (e.g., `9999`) or `attendanceRate` (`150`) -> DENIED.
+12. Non-admin deleting a `/students` or `/behavior_logs` record created by another user -> DENIED.

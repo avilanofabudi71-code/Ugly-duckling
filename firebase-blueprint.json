@@ -2,12 +2,13 @@
   "entities": {
     "AdminUser": {
       "title": "Admin User",
-      "description": "Authorized teacher administrator account able to view, manage, and export all student activity results.",
+      "description": "Authorized school administrator account able to manage all EDUSPARC student, behavior, and counseling records.",
       "type": "object",
       "properties": {
         "email": {
           "type": "string",
           "format": "email",
+          "maxLength": 120,
           "description": "Verified Google email address of the admin."
         },
         "role": {
@@ -23,114 +24,342 @@
       },
       "required": ["email", "role", "createdAt"]
     },
-    "QuestionAnswerRecord": {
-      "title": "Question Answer Record",
-      "description": "Per-question student answer and correctness evaluation for Chapter 5 Narrative Text Quiz.",
+    "StudentProfile": {
+      "title": "Student Character Profile",
+      "description": "Student roster and accumulated character points summary for SMPN 4 Jember.",
       "type": "object",
       "properties": {
-        "questionNumber": {
-          "type": "integer",
-          "description": "Quiz question number (1-5)."
-        },
-        "selectedLetter": {
+        "nis": {
           "type": "string",
-          "description": "Option letter chosen by the student (A-D)."
-        },
-        "selectedText": {
-          "type": "string",
-          "description": "Text of the chosen option."
-        },
-        "isCorrect": {
-          "type": "boolean",
-          "description": "Whether the student answered correctly."
-        }
-      },
-      "required": ["questionNumber", "selectedLetter", "selectedText", "isCorrect"]
-    },
-    "StudentResult": {
-      "title": "Student Activity & Quiz Result",
-      "description": "Recorded student identity, chapter activity scores, mastery percentage, and per-question quiz results.",
-      "type": "object",
-      "properties": {
-        "uid": {
-          "type": "string",
-          "description": "Firebase Auth UID of the submitting student."
-        },
-        "studentEmail": {
-          "type": "string",
-          "format": "email",
-          "description": "Verified Google email of the submitting student."
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Student identification number (NIS)."
         },
         "name": {
           "type": "string",
-          "description": "Student full name entered on the identity form."
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Full name of the student."
         },
         "className": {
           "type": "string",
-          "description": "Student class entered on the identity form (e.g., 8A)."
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Class room label such as 7A, 8B, 9C."
         },
-        "absenNumber": {
+        "gender": {
           "type": "string",
-          "description": "Student attendance/absen number."
+          "enum": ["L", "P"],
+          "description": "Student gender indicator."
         },
-        "score": {
+        "basePoints": {
           "type": "integer",
-          "description": "Total narrative score earned across chapters and quiz."
+          "description": "Starting character point baseline (100)."
         },
-        "mastery": {
+        "positivePoints": {
           "type": "integer",
-          "description": "Empathy and Narrative Text mastery percentage (0-100)."
+          "description": "Accumulated positive appreciation points."
         },
-        "completedChapters": {
-          "type": "array",
-          "items": {
-            "type": "integer"
-          },
-          "description": "List of completed chapter IDs (1-5)."
-        },
-        "correctCount": {
+        "negativePoints": {
           "type": "integer",
-          "description": "Number of correct answers in the Chapter 5 Quiz (0-20)."
+          "description": "Accumulated discipline deduction points."
         },
-        "totalQuestions": {
+        "totalPoints": {
           "type": "integer",
-          "description": "Total number of quiz questions (up to 20)."
+          "description": "Net character score (basePoints + positivePoints - negativePoints)."
         },
-        "answers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/entities/QuestionAnswerRecord"
-          },
-          "description": "Per-question answer breakdown for Q1-Q20."
-        },
-        "completedAt": {
+        "status": {
           "type": "string",
-          "description": "Formatted local completion timestamp string for spreadsheet export."
+          "enum": ["Teladan", "Baik", "Perlu Perhatian", "Pembinaan BK"],
+          "description": "Current character standing category."
+        },
+        "attendanceRate": {
+          "type": "integer",
+          "description": "Attendance percentage (0-100)."
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional verified student belajar.id/Google email for self-portal access."
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the teacher or admin who registered the student record."
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Firestore server timestamp when submission was created."
+          "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Firestore server timestamp when submission was last updated."
+          "format": "date-time"
         }
       },
       "required": [
-        "uid",
-        "studentEmail",
+        "nis",
         "name",
         "className",
-        "absenNumber",
-        "score",
-        "mastery",
-        "completedChapters",
-        "correctCount",
-        "totalQuestions",
-        "answers",
-        "completedAt",
+        "gender",
+        "basePoints",
+        "positivePoints",
+        "negativePoints",
+        "totalPoints",
+        "status",
+        "attendanceRate",
+        "studentEmail",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BehaviorLog": {
+      "title": "Behavior & Character Log",
+      "description": "Individual positive appreciation or discipline record linked to a student and Profil Pelajar Pancasila dimension.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["positive", "negative"]
+        },
+        "dimension": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "indicatorCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "indicatorTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "pointsDelta": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "recordedDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "recordedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "recordedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "recordedByEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Tercatat", "Diverifikasi", "Ditindaklanjuti"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "className",
+        "studentEmail",
+        "type",
+        "dimension",
+        "indicatorCode",
+        "indicatorTitle",
+        "pointsDelta",
+        "description",
+        "location",
+        "recordedDate",
+        "recordedByUid",
+        "recordedByName",
+        "recordedByEmail",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CounselingSession": {
+      "title": "Counseling & Character Mentoring Session",
+      "description": "BK or homeroom teacher follow-up session scheduled for student character mentoring.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "actionPlan": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "scheduledDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Terjadwal", "Berjalan", "Selesai"]
+        },
+        "outcomeNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "counselorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "counselorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "className",
+        "studentEmail",
+        "topic",
+        "actionPlan",
+        "scheduledDate",
+        "status",
+        "outcomeNotes",
+        "counselorUid",
+        "counselorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentReflection": {
+      "title": "Student Self-Reflection Journal",
+      "description": "Personal character reflection and self-commitment written by a student.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "studentEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "reflectionText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "commitmentGoal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "studentEmail",
+        "ownerUid",
+        "reflectionText",
+        "commitmentGoal",
         "createdAt",
         "updatedAt"
       ]
@@ -146,11 +375,29 @@
       },
       "description": "Admin role registry documents. Bootstrapped teacher admin lamidi71@guru.smp.belajar.id also holds email-verified admin privileges."
     },
-    "/student_results/{submissionId}": {
+    "/students/{studentId}": {
       "schema": {
-        "$ref": "#/entities/StudentResult"
+        "$ref": "#/entities/StudentProfile"
       },
-      "description": "Per-attempt student activity and quiz results. Students can create/update/read only their own records; Admins can list, read, and delete all student records."
+      "description": "Student roster and accumulated character points."
+    },
+    "/behavior_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/BehaviorLog"
+      },
+      "description": "Positive appreciation and discipline entries linked to students."
+    },
+    "/counseling_sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/CounselingSession"
+      },
+      "description": "BK and homeroom mentoring follow-up records."
+    },
+    "/student_reflections/{reflectionId}": {
+      "schema": {
+        "$ref": "#/entities/StudentReflection"
+      },
+      "description": "Student self-reflection entries in the student self-awareness portal."
     }
   }
 }

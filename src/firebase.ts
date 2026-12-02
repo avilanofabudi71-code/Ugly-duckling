@@ -36,17 +36,20 @@ export async function signOutGoogle(): Promise<void> {
 export function formatFirebaseAuthError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
   if (raw.includes('auth/popup-blocked')) {
-    return 'Google Sign-In popup was blocked by your browser. Please allow popups for this site or open the app in a new tab.';
+    return 'Popup login Google diblokir oleh browser. Izinkan popup untuk situs ini lalu coba lagi.';
+  }
+  if (raw.includes('auth/popup-closed-by-user')) {
+    return 'Jendela login Google ditutup sebelum proses selesai.';
   }
   if (raw.includes('auth/unauthorized-domain')) {
     const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
-    return `Domain "${currentHost}" is not in Firebase Authorized Domains yet. Add "${currentHost}" in Firebase Console → Authentication → Settings → Authorized domains (Project: ${firebaseConfig.projectId}).`;
+    return `Domain "${currentHost}" belum terdaftar di Firebase Authorized Domains (Project: ${firebaseConfig.projectId}). Anda tetap dapat menggunakan Mode Simulasi Sekolah secara penuh.`;
   }
   if (raw.includes('auth/network-request-failed')) {
-    return 'Network error while connecting to Google Sign-In. Please check your internet connection.';
+    return 'Gagal terhubung ke layanan autentikasi Google. Periksa koneksi internet Anda.';
   }
   if (raw.includes('auth/operation-not-allowed')) {
-    return 'Google Sign-In provider is not enabled in Firebase Authentication.';
+    return 'Penyedia Google Sign-In belum diaktifkan pada proyek Firebase ini.';
   }
   return raw;
 }
@@ -113,7 +116,7 @@ async function testConnection(): Promise<void> {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration. The client appears to be offline.');
+      console.error('Konfigurasi Firebase offline atau belum terhubung.');
     }
   }
 }

@@ -16,7 +16,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   };
 
   public static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    let readable = error.message || 'An unexpected error occurred.';
+    let readable = error.message || 'Terjadi kendala pada aplikasi.';
     try {
       const parsed = JSON.parse(error.message) as {
         error?: string;
@@ -24,7 +24,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         path?: string | null;
       };
       if (parsed && parsed.error) {
-        readable = `${parsed.error}${parsed.path ? ` (${parsed.operationType ?? 'op'} on ${parsed.path})` : ''}`;
+        readable = `${parsed.error}${
+          parsed.path ? ` (${parsed.operationType ?? 'op'} pada ${parsed.path})` : ''
+        }`;
       }
     } catch {
       // Plain error message
@@ -42,20 +44,20 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   public render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-amber-50">
-          <div className="story-panel max-w-lg w-full rounded-3xl p-6 text-center">
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
-              Something went wrong
+        <div className="min-h-screen flex items-center justify-center p-6 bg-[#F8FAFC] dark:bg-[#0B1120]">
+          <div className="max-w-lg w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 text-center">
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white mb-2">
+              Terjadi Gangguan Sistem
             </h2>
-            <p className="text-sm font-semibold text-slate-600 mb-4 break-words">
+            <p className="text-sm text-slate-600 dark:text-slate-300 mb-5 break-words">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="btn-story px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white font-bold text-sm cursor-pointer"
+              className="px-5 py-2.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm cursor-pointer"
             >
-              Reload Application
+              Muat Ulang Halaman
             </button>
           </div>
         </div>
